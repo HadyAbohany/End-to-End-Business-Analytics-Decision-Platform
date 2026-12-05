@@ -1,6 +1,6 @@
 # Proposed API and Event Contracts
 
-Descriptive contracts only: no endpoints, schemas or services have been implemented. [Architecture](06_SYSTEM_ARCHITECTURE.md) owns runtime boundaries; [replay](05_REPLAY_AND_DATA_DESIGN.md) owns event semantics.
+These are the original proposed contracts. Current routes are defined in the [FastAPI application](../app/api.py) and documented in its generated OpenAPI schema. [Architecture](06_SYSTEM_ARCHITECTURE.md) owns runtime boundaries; [replay](05_REPLAY_AND_DATA_DESIGN.md) owns event semantics.
 
 ## Interface and Authorization
 

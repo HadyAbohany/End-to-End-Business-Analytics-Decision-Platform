@@ -1,4 +1,8 @@
-# Proposed System Architecture
+# Platform architecture
+
+The local implementation uses one FastAPI application with modules for replay, shipping, customer service, case management, weekly planning and operational analytics. PostgreSQL stores run state. Offline training publishes a frozen model. See the [running architecture, startup and endpoints](../README.md). The design below records the earlier expansion proposal.
+
+## Original proposal
 
 Every diagram is a **proposed design**, not a deployed or validated system. Dataset scale (~99k orders, ~1M geography rows) does not justify a distributed platform. The main challenge is temporal correctness, not throughput. See [audit](01_DATASET_AUDIT.md), [replay](05_REPLAY_AND_DATA_DESIGN.md) and [contracts](07_API_AND_EVENT_CONTRACTS.md).
 

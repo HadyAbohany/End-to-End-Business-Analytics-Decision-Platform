@@ -1,3 +1,10 @@
-
-# Personal notebook explanations
+.postgres/
+.venv/
+data/*.csv
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+data/raw/
+.env
 notebooks/OLIST_EDA_CELL_BY_CELL_*.md
+models/*.json
