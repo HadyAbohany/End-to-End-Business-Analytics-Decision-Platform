@@ -8,10 +8,15 @@ from pydantic import BaseModel, NaiveDatetime
 from sqlalchemy import text
 
 from .database import engine
-from .model import FEATURES, MODEL_PATH, predict
+from .model import FEATURES, SHIPPING_MODEL_PATH, predict
+from .shipping_release import FEATURES as SHIPPING_FEATURES
 from .state import START, LAST_PURCHASE, END, get_run, check_snapshot
 
 router = APIRouter(tags=["Replay"])
+
+
+class NewRun(BaseModel):
+    seller_id: str | None = None
 
 
 class Advance(BaseModel):
@@ -19,16 +24,19 @@ class Advance(BaseModel):
 
 
 @router.post("/runs", status_code=201)
-def start_run():
-    if not MODEL_PATH.is_file():
+def start_run(request: NewRun | None = None):
+    company = request.seller_id if request else None
+    if not SHIPPING_MODEL_PATH.is_file():
         raise HTTPException(503, "Run the training notebook to generate the local model first.")
-    model = json.loads(MODEL_PATH.read_text())
+    model = json.loads(SHIPPING_MODEL_PATH.read_text())
     run_id = uuid4()
     with engine.begin() as conn:
         check_snapshot(conn, model)
-        conn.execute(text("INSERT INTO replay.runs VALUES (:id, :clock, CAST(:model AS jsonb))"),
-                     {"id": run_id, "clock": START, "model": json.dumps(model)})
-    return {"run_id": run_id, "clock": START, "model_version": model["version"]}
+        if company is not None and not conn.scalar(text("SELECT 1 FROM raw.sellers WHERE seller_id=:company"), {"company": company}):
+            raise HTTPException(404, "Unknown seller.")
+        conn.execute(text("INSERT INTO replay.runs (run_id,clock,model,seller_id) VALUES (:id,:clock,CAST(:model AS jsonb),:company)"),
+                     {"id": run_id, "clock": START, "model": json.dumps(model), "company": company})
+    return {"run_id": run_id, "clock": START, "seller_id": company, "model_version": model["version"]}
 
 
 @router.post("/runs/{run_id}/advance")
@@ -41,12 +49,14 @@ def advance(run_id: UUID, request: Advance):
         count = 0
         stop = min(until, LAST_PURCHASE)
         if run["clock"] < stop:
-            cols = ", ".join(FEATURES)
+            v2 = run["model"].get("schema") == "shipping-v2"
+            cols = ", ".join(SHIPPING_FEATURES if v2 else FEATURES)
+            source = "m1.shipping_checkout" if v2 else "m1.delay_features"
             orders = pd.read_sql_query(text(f"""
-                SELECT order_id, purchased_at, {cols} FROM m1.delay_features
-                WHERE purchased_at >= :start AND purchased_at < :stop
+                SELECT order_id, purchased_at, {cols} FROM {source}
+                WHERE purchased_at >= :start AND purchased_at < :stop AND replay.in_company(order_id,:company)
                 ORDER BY purchased_at, order_id
-            """), conn, params={"start": run["clock"], "stop": stop})
+            """), conn, params={"start": run["clock"], "stop": stop, "company": run["seller_id"]})
             count = len(orders)
             if count:
                 records = orders[["order_id", "purchased_at"]].assign(
@@ -68,4 +78,4 @@ def run_status(run_id: UUID):
             SELECT count(*) FROM replay.predictions WHERE run_id=:id AND purchased_at < :clock
         """), {"id": run_id, "clock": run["clock"]})
     return {"run_id": run_id, "clock": run["clock"], "predictions": count,
-            "model_version": run["model"]["version"]}
+            "seller_id": run["seller_id"], "model_version": run["model"]["version"]}

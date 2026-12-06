@@ -12,27 +12,31 @@ router = APIRouter(tags=["Operations"])
 @router.get("/runs/{run_id}/kpis")
 def kpis(run_id: UUID):
     with engine.begin() as conn:
-        clock = get_run(conn, run_id)["clock"]
+        run = get_run(conn, run_id)
+        clock = run["clock"]
         result = conn.execute(text("""
-            SELECT count(*) AS purchases, sum(s.item_value) AS merchandise_value,
+            SELECT count(*) AS purchases, sum(CASE WHEN CAST(:company AS text) IS NULL THEN s.item_value ELSE (
+                       SELECT sum(i.price) FROM raw.order_items i
+                       WHERE i.order_id=s.order_id AND i.seller_id=:company) END) AS merchandise_value,
                    count(d.is_late) AS labeled_deliveries,
                    count(*) FILTER (WHERE d.is_late) AS late_deliveries,
                    avg(d.is_late::int) AS late_rate
             FROM analytics.order_summary s
             LEFT JOIN analytics.delivery_outcomes d ON d.order_id=s.order_id
                  AND d.order_delivered_customer_date < :clock
-            WHERE s.order_purchase_timestamp < :stop
-        """), {"clock": clock, "stop": min(clock, LAST_PURCHASE)}).mappings().one()
+            WHERE s.order_purchase_timestamp < :stop AND replay.in_company(s.order_id,:company)
+        """), {"clock": clock, "stop": min(clock, LAST_PURCHASE), "company": run["seller_id"]}).mappings().one()
         return {"clock": clock, **dict(result)}
 
 
 @router.get("/runs/{run_id}/orders/{order_id}")
 def order_timeline(run_id: UUID, order_id: str):
     with engine.begin() as conn:
-        clock = get_run(conn, run_id)["clock"]
-        params = {"id": order_id, "clock": clock, "stop": min(clock, LAST_PURCHASE)}
+        run = get_run(conn, run_id)
+        clock = run["clock"]
+        params = {"id": order_id, "clock": clock, "stop": min(clock, LAST_PURCHASE), "company": run["seller_id"]}
         visible = conn.scalar(text("""SELECT 1 FROM raw.orders
-            WHERE order_id=:id AND order_purchase_timestamp < :stop"""), params)
+            WHERE order_id=:id AND order_purchase_timestamp < :stop AND replay.in_company(order_id,:company)"""), params)
         if not visible:
             raise HTTPException(404, "Order is not visible at the current clock.")
         events = conn.execute(text("""

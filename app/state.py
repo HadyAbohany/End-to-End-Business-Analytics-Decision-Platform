@@ -16,7 +16,7 @@ def check_snapshot(conn, model):
 
 
 def get_run(conn, run_id, lock=False):
-    query = "SELECT clock, model FROM replay.runs WHERE run_id=:id"
+    query = "SELECT clock, model, seller_id FROM replay.runs WHERE run_id=:id"
     row = conn.execute(text(query + (" FOR UPDATE" if lock else "")), {"id": run_id}).mappings().first()
     if row is None:
         raise HTTPException(404, "Run not found.")

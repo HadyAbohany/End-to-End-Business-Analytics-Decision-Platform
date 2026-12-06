@@ -20,16 +20,17 @@ class CaseUpdate(BaseModel):
 @router.put("/runs/{run_id}/cases/{team}/{order_id}")
 def update_case(run_id: UUID, team: Team, order_id: str, update: CaseUpdate):
     with engine.begin() as conn:
-        clock = get_run(conn, run_id, lock=True)["clock"]
+        run = get_run(conn, run_id, lock=True)
+        clock = run["clock"]
         params = {"run": run_id, "order": order_id, "team": team, "clock": clock,
-                  "stop": min(clock, LAST_PURCHASE), **update.model_dump()}
+                  "stop": min(clock, LAST_PURCHASE), "company": run["seller_id"], **update.model_dump()}
         if team == "shipping":
             eligible = conn.scalar(text("""
                 SELECT 1 FROM replay.predictions WHERE run_id=:run AND order_id=:order
             """), params)
         else:
             eligible = conn.scalar(text("""
-                SELECT 1 FROM raw.orders WHERE order_id=:order AND order_purchase_timestamp < :stop
+                SELECT 1 FROM raw.orders WHERE order_id=:order AND order_purchase_timestamp < :stop AND replay.in_company(order_id,:company)
                     AND order_delivered_customer_date >= order_purchase_timestamp
                     AND order_delivered_customer_date < :clock
             """), params)

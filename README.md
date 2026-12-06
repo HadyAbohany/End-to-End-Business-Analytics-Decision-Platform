@@ -1,10 +1,10 @@
-# Olist decision platform
+# منصة قرارات التجارة الإلكترونية · Olist
 
-A local FastAPI backend for shipping, customer service, weekly planning and operational reporting. The training notebook fits the first model for delivery delays and freezes it for historical replay.
+أول قسم في المنصة هو **الشحن**. مسؤول الشحن يختار الشركة البائعة، ويفتح قائمة طلباتها مرتبة حسب احتمال تأخر التسليم. يقدر يراجع تفاصيل الطلب، يسجّل ملاحظة، وينقله للمتابعة أو يقفل الحالة. المحاكاة بتقدم وقت الشراء والتسليم زي ترتيبهم في السجلات الأصلية.
 
-## Run locally
+## التشغيل المحلي
 
-Use Python 3.11+ and PostgreSQL 17 on macOS or Linux. Put the nine Olist CSV files in `data/raw/` or pass their directory to the loader.
+استخدم Python 3.11 أو أحدث وPostgreSQL 17 على macOS أو Linux. حط ملفات Olist التسعة في `data/raw/`، وافتح Terminal داخل المشروع. لو الملفات في مكان تاني، مرّر مسارها إلى `--data-dir`.
 
 ```sh
 python3 -m venv .venv
@@ -12,54 +12,66 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 sh db.sh start
 python sql/prepare.py --data-dir data/raw
-jupyter lab notebooks/02_train_delay.ipynb
-```
-
-Run the notebook from top to bottom. It creates the validation and test CSVs next to the training CSV and writes the frozen model to `models/delay_v1.json`. Use a second terminal in the project to start the API.
-
-```sh
-source .venv/bin/activate
 python -m uvicorn app.api:app --host 127.0.0.1 --port 8000
 ```
 
-Open [the local API](http://127.0.0.1:8000/docs), create a run with `POST /runs`, then call `POST /runs/{run_id}/advance` with `{"until":"2018-06-04T12:00:00"}`. Use the same run ID for queues, forecasts and KPIs. Run `python scripts/check_replay.py` to verify a complete replay against the source database.
+افتح [شاشة الشحن](http://127.0.0.1:8000/shipping)، اختار شركة واضغط **فتح قائمة الشركة**. أول زيارة بتعرض نتيجة أول أسبوع من المحاكاة عند بداية يوم 8 يونيو 2018. زر **تقديم يوم واحد** بيدخل طلبات جديدة ويظهر الأحداث اللي حصلت خلال اليوم. الشركة اللي مفيش ليها طلبات مفتوحة في الوقت ده هتظهر بقائمة فاضية. تقدر ترجع لمتابعة نفس الشركة في نفس المتصفح.
 
-## Chronological splits
+الموديل المدرّب مرفق في [ملف الإصدار](models/shipping_v2.json). القاعدة المحلية بتستقبل اتصالات عبر Unix socket في فولدر المشروع. استخدم `sh db.sh shell` لفحص الجداول و`sh db.sh stop` لإيقاف PostgreSQL. في المرات الجاية يكفي تشغيل القاعدة وUvicorn.
 
-| Split | Purchase window | Delivery observed before |
-|---|---|---|
-| Development train | 2017 | January 1, 2018 |
-| Validation | January–March 2018 | June 1, 2018 |
-| Final test | June 1–August 26, 2018 | October 30, 2018 |
+## داتا التدريب وتعريف التأخير
 
-The [feature notebook](notebooks/01_delivery_delay.ipynb) reviews all nine source tables. The [training notebook](notebooks/02_train_delay.ipynb) evaluates the candidate on validation, refits on eligible pre-June history, freezes the model, and evaluates the held-out period. The API scores all replay arrivals and reveals outcomes as the clock advances.
+وحدة التوقع هي **الطلب عند الشراء**. الطلب متأخر لو تاريخ تسليمه الفعلي جه بعد اليوم الموعود. التسليم في نفس اليوم بيتحسب في الموعد. الطلبات اللي نتيجة تسليمها مجهولة بتاخد درجة في المحاكاة، وتدخل التقييم لما تتوفر نتيجة صالحة.
 
-## تصميم الباك إند للمشروع كله
+[سكربت التحميل](sql/prepare.py) بيحمّل الجداول التسعة في PostgreSQL. [استعلام خصائص الشحن](sql/006_shipping_features.sql) بيجهز صف لكل طلب في `m1.shipping_checkout`. جدول `m1.shipping_model_dataset` فيه الخصائص الـ13، نتيجة `is_late`، وعمود `split` للتدريب والتحقق والاختبار. رقم الطلب ووقت الشراء موجودين لتتبّع الصفوف. تقدر تشوف أعداد التقسيم كده من داخل القاعدة.
 
-اخترنا **Modular Monolith**. FastAPI بيشغّل وحدات المشروع في تطبيق واحد، وPostgreSQL بيحفظ الطلبات والساعة والتوقعات وإجراءات الفريق. الوحدات محتاجة تتفق على نفس الطلب ونفس اللحظة. قاعدة واحدة بتخلّي تسجيل دفعة توقعات وتحريك الساعة يحصلوا في معاملة واحدة. تدريب النماذج بيشتغل بشكل مستقل عن خدمة الويب.
-
-```mermaid
-flowchart LR
-    CSV[Olist CSVs] --> DB[(PostgreSQL)]
-    DB --> NB[Training notebook]
-    NB --> Model[Frozen model JSON]
-    Model --> Replay
-    Client[Local API client] --> API[FastAPI]
-    API --> Replay[Replay and scoring]
-    API --> Teams[Shipping, customer service and cases]
-    API --> Insights[Weekly planning and operations]
-    Replay --> DB
-    Teams --> DB
-    Insights --> DB
+```sql
+SELECT split, count(*) AS orders, sum(is_late) AS late
+FROM m1.shipping_model_dataset
+GROUP BY split;
 ```
 
-| الوحدة | مسؤوليتها في النسخة الحالية |
-|---|---|
-| [المحاكاة](app/replay.py) | إنشاء تشغيل مستقل، حفظ نسخة الموديل، تقديم الساعة وتسجيل توقع واحد لكل طلب. إعادة نفس الخطوة لا تكرر التوقع. |
-| [الشحن](app/shipping.py) | طلبات الشراء وترتيب الطلبات المفتوحة حسب مخاطر التأخير من الموديل الأول. |
-| [خدمة العملاء](app/customer_service.py) | عرض الطلبات المسلّمة اللي لسه مظهرلهاش تقييم لحد ساعة التشغيل. |
-| [الحالات](app/cases.py) | تسجيل متابعة أو إغلاق حالة للشحن أو خدمة العملاء وحفظ الملاحظة داخل التشغيل. |
-| [التخطيط](app/planning.py) | توقع عدد الطلبات للأسبوع من عددها في الأسبوع السابق المكتمل. يظهر الفعلي بعد إغلاق الأسبوع. |
-| [التشغيل](app/analytics.py) | مؤشرات الطلبات وقيمة السلع وتغطية التسليم، تاريخ الطلب، وجودة الموديل على النتائج اللي ظهرت. |
+| التقسيم | تاريخ شراء الطلب | التسليم معروف قبل |
+|---|---|---|
+| التدريب | سنة 2017 | 1 يناير 2018 |
+| التحقق | يناير إلى مارس 2018 | 1 يونيو 2018 |
+| الاختبار | 1 يونيو إلى 26 أغسطس 2018 شاملًا | 30 أكتوبر 2018 |
 
-الساعة بتستخدم توقيت المصدر. وقت النهاية لكل خطوة مستبعد، فالحدث اللي وقته يساوي الساعة هيظهر في الخطوة التالية. الشحن بيسجّل توقعات للمشتريات من 1 يونيو إلى 26 أغسطس 2018 شاملًا. بعدها بتقدر تقدم الساعة لمتابعة التسليم والتقييم حتى بداية 30 أكتوبر. مؤشرات الإدارة وخدمة العملاء بتشمل التاريخ السابق اللي كان معروف وقت بداية التجربة. النسخة دي محلية لمستخدم واحد.
+الموديل بيستخدم مدة الوعد، ولاية العميل، عدد القطع والبائعين، عبور حدود الولاية، المسافة وتكلفة الشحن بعد تحويل لوغاريتمي، وتاريخ أداء الشحن. من التاريخ بنحسب معدل التأخير في الشبكة والمسار وعند أول بائع، والفرق بين مدة الوعد ومتوسط مدة التوصيل للمسار والبائع. بنحسب كمان نسبة الطلبات اللي فات وعدها في ولاية العميل. نوافذ التاريخ بتقف قبل يوم الشراء. جدول المنتجات والترجمة اتفحصوا في التجارب، والمدفوعات والتقييمات محفوظة في الداتا الأصلية.
+
+## تدريب الموديل وتقييمه
+
+[نوت بوك دورة حياة موديل الشحن](notebooks/delivery_delay_lifecycle.ipynb) بالإنجليزي. بتبدأ من ملفات CSV، وبتغطي التنظيف، الرسومات، هندسة الخصائص والتقسيم الزمني. بتقارن قاعدة بسيطة وLogistic Regression وBoosted Trees، وبتختار حسب Average Precision على التحقق عشان هدف الفريق ترتيب الطلبات. بعدها بتحدد حد التنبيه وبتعرض Accuracy وPrecision وRecall ومصفوفة الالتباس ونتيجة مراجعة أعلى 5% من مشتريات كل يوم.
+
+```sh
+jupyter lab notebooks/delivery_delay_lifecycle.ipynb
+```
+
+شغّل الخلايا بالترتيب لإعادة التدريب. مسار ملفات CSV موجود في أول خلية كود. الإصدار المستخدم في المحاكاة هو Logistic Regression، مدرّب على فترة 2017. اخترنا الخصائص وحد التنبيه على التحقق واحتفظنا بنفس المعاملات للاختبار. كل تشغيل جديد بيحفظ نسخة من الموديل وبصمة ملفات المصدر. في شاشة الشحن الترتيب بيشمل كل الطلبات المفتوحة، وعدد الصفوف المعروضة في الصفحة قابل للتغيير. تجربة أعلى 5% في النوت بوك بتقيس أداء الفريق عند حجم مراجعة ثابت.
+
+## معمارية المشروع كله
+
+اخترنا **Modular Monolith**. عندنا تطبيق FastAPI واحد وقاعدة PostgreSQL واحدة. كل قسم له وحدة مستقلة، والأقسام بتشارك رقم الطلب وساعة المحاكاة. تسجيل درجات الطلبات وتقديم الساعة بيحصلوا في نفس المعاملة. ده بيخلّي التشغيل المحلي بسيط وبيسمح بإضافة قسم وموديل جديد جوّه نفس الباك إند. تدريب الموديلات بيحصل خارج التطبيق.
+
+| الوحدة | دورها |
+|---|---|
+| [المحاكاة](app/replay.py) | فتح تشغيل باسم الشركة وتسجيل درجة واحدة لكل طلب عند وصوله. |
+| [الشحن](app/shipping.py) | قائمة المراجعة والمتابعة والسجل مرتبة حسب درجة الخطر. |
+| [الحالات](app/cases.py) | حفظ إجراء الفريق وملاحظته لكل طلب داخل التشغيل. |
+| [خدمة العملاء](app/customer_service.py) | عرض الطلبات المسلّمة اللي لسه مستنية تقييم عند وقت المحاكاة. |
+| [التخطيط](app/planning.py) | توقع أسبوعي مبدئي من حجم الطلبات في الأسبوع السابق. |
+| [المؤشرات](app/analytics.py) | مؤشرات التشغيل وتغطية التسليم وجودة الموديل حسب النتائج المتاحة. |
+
+النسخة مصممة لمحاكاة محلية لمستخدم واحد. اختيار الشركة بيفلتر الطلبات التابعة ليها. الطلب اللي فيه كذا بائع نتيجته على مستوى الطلب كله. درجة الخطر بتساعد الفريق يحدد يبدأ بمين، والقرار النهائي عند مسؤول الشحن. تسجيل الدخول وصلاحيات الموظفين وربط الطلبات الحية خطوات لازمة قبل تشغيلها داخل شركة.
+
+## التحقق من التشغيل
+
+من Terminal تاني والـAPI شغال، نفّذ الاختبارين. الأول بيغطي نطاق الشركة وترتيب الطلبات والمتابعة، والتاني بيختبر المحاكاة لغاية ظهور نتائج آخر فترة.
+
+```sh
+source .venv/bin/activate
+python scripts/check_shipping_workspace.py
+python scripts/check_replay.py
+```
+
+تقدر تجرب الـendpoints من [دليل الـAPI](http://127.0.0.1:8000/docs). افتح تشغيل عن طريق `POST /runs` مع `seller_id`، وقدّم الساعة عن طريق `POST /runs/{run_id}/advance`. وقت نهاية كل خطوة مستبعد، فالحدث اللي وقته بيساوي الساعة بيظهر مع أول خطوة بعدها.

@@ -8,3 +8,5 @@ data/raw/
 .env
 notebooks/OLIST_EDA_CELL_BY_CELL_*.md
 models/*.json
+!models/shipping_v2.json
+models/*.joblib

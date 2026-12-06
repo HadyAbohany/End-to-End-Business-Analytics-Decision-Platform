@@ -108,6 +108,7 @@ def main():
             report = load(cur, args.data_dir.expanduser())
             cur.execute((HERE / "004_delay.sql").read_text())
             cur.execute((HERE / "005_simulation.sql").read_text())
+            cur.execute((HERE / "006_shipping_features.sql").read_text())
             cur.execute("SELECT count(*), sum(is_late) FROM m1.delay_training")
             report["training_rows"], report["training_late"] = cur.fetchone()
             # Publish a complete CSV, even if another process is reading the previous export.

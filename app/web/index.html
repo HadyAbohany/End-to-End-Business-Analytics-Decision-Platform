@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>الشحن | Olist</title>
+    <link rel="stylesheet" href="/assets/shipping.css" />
+    <script src="/assets/shipping.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <strong class="brand" dir="ltr">olist<span>.</span></strong
+        ><span class="line"></span><span>عمليات الشركة</span><a href="/docs">دليل الـAPI ↗</a>
+      </div>
+    </header>
+    <main>
+      <div class="heading">
+        <div>
+          <div class="crumb">الأقسام / الشحن</div>
+          <h1>مراجعة الشحن</h1>
+          <p>تابع الطلبات المفتوحة حسب أولويتها، وسجّل إجراء فريق الشحن.</p>
+        </div>
+        <div class="stamp"><small>توقيت المحاكاة</small><strong id="clock">—</strong></div>
+      </div>
+      <section class="controls" aria-label="إعداد المحاكاة">
+        <label>الشركة البائعة<select id="company" disabled></select></label>
+        <button class="primary" id="start" disabled>فتح قائمة الشركة</button>
+        <button id="advance" disabled>تقديم يوم واحد ←</button>
+      </section>
+      <p role="status" id="message" aria-live="polite">جارٍ تحميل الشركات…</p>
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <h2>قائمة الطلبات</h2>
+            <p>الأولوية الأعلى في أول القائمة. الدرجة تقدير لمخاطر التأخير.</p>
+          </div>
+          <label
+            >طلبات في الصفحة<select id="size">
+              <option>10</option>
+              <option>25</option>
+              <option>50</option>
+            </select></label
+          >
+        </div>
+        <nav aria-label="حالة المتابعة" class="tabs">
+          <button type="button" data-tab="new" aria-pressed="true">
+            للمراجعة <b id="n-new">—</b>
+          </button>
+          <button type="button" data-tab="following" aria-pressed="false">
+            قيد المتابعة <b id="n-following">—</b>
+          </button>
+          <button type="button" data-tab="history" aria-pressed="false">
+            السجل <b id="n-history">—</b>
+          </button>
+        </nav>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الأولوية</th>
+                <th>الطلب</th>
+                <th>وعد التسليم</th>
+                <th>درجة الخطر</th>
+                <th>الحالة</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="empty">اختر الشركة وافتح قائمتها لبدء المحاكاة.</p>
+        <footer>
+          <span id="page"></span>
+          <div>
+            <button id="prev" disabled>السابق</button><button id="next" disabled>التالي</button>
+          </div>
+        </footer>
+      </section>
+    </main>
+    <dialog id="detail">
+      <form method="dialog"><button class="dismiss" aria-label="إغلاق">×</button></form>
+      <div class="crumb">الشحن / تفاصيل الطلب</div>
+      <h2>متابعة الطلب</h2>
+      <code id="order-id"></code>
+      <dl id="facts"></dl>
+      <h3>الأحداث المسجّلة</h3>
+      <ul id="events"></ul>
+      <label>ملاحظة الفريق<textarea id="note" maxlength="2000" rows="3"></textarea></label>
+      <div class="actions">
+        <button id="follow" class="primary">حفظ المتابعة</button
+        ><button id="close-case">إغلاق الحالة</button>
+      </div>
+      <p id="detail-error" role="status"></p>
+    </dialog>
+  </body>
+</html>
