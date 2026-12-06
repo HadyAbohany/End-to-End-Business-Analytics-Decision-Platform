@@ -1,6 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const store = "olist.shipping.companyRun.v2";
-const savedRuns = JSON.parse(localStorage.getItem(store + ".runs") || "{}");
+const api = companyRun.api;
 const state = {
   run: null,
   company: null,
@@ -20,15 +19,6 @@ const events = {
   OrderDelivered: "تسليم للعميل",
   ReviewSubmitted: "تسجيل تقييم",
 };
-async function api(path, method = "GET", body) {
-  const response = await fetch(path, {
-    method,
-    headers: body ? { "Content-Type": "application/json" } : {},
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (!response.ok) throw new Error((await response.json()).detail || "تعذر الاتصال");
-  return response.json();
-}
 function controls() {
   const active = !!state.run && state.company === $("company").value;
   $("start").disabled = state.busy || !$("company").value || active;
@@ -175,11 +165,11 @@ $("close-case").onclick = () => act(() => save("closed"));
 $("company").onchange = () =>
   act(async () => {
     state.company = $("company").value;
-    state.run = savedRuns[state.company] || null;
+    state.run = companyRun.forCompany(state.company);
     state.offset = 0;
     state.tab = "new";
     if (state.run) {
-      localStorage.setItem(store, JSON.stringify({ run: state.run, company: state.company }));
+      companyRun.remember(state.company, state.run);
       await refresh();
     } else clearView();
   });
@@ -192,9 +182,7 @@ $("start").onclick = () =>
     state.tab = "new";
     state.offset = 0;
     state.clock = run.clock;
-    savedRuns[company] = state.run;
-    localStorage.setItem(store + ".runs", JSON.stringify(savedRuns));
-    localStorage.setItem(store, JSON.stringify({ run: state.run, company }));
+    companyRun.remember(company, state.run);
     await api("/runs/" + state.run + "/advance", "POST", { until: "2018-06-08T00:00:00" });
     await refresh();
   });
@@ -236,21 +224,21 @@ act(async () => {
     $("company").add(
       new Option(c.city + " · " + c.state + " · " + c.seller_id.slice(0, 8), c.seller_id),
     );
-  const old = JSON.parse(localStorage.getItem(store) || "null");
+  const old = companyRun.active();
   if (old && companies.some((c) => c.seller_id === old.company)) {
     $("company").value = old.company;
     state.run = old.run;
     state.company = old.company;
     try {
       await refresh();
-      savedRuns[old.company] = old.run;
+      companyRun.remember(old.company, old.run);
     } catch (e) {
-      localStorage.removeItem(store);
-      delete savedRuns[old.company];
-      localStorage.setItem(store + ".runs", JSON.stringify(savedRuns));
+      if (e.status === 404) companyRun.forget(old.company);
       state.run = null;
       clearView();
       throw e;
     }
   } else clearView();
 });
+
+window.addEventListener("pageshow", (event) => { if (event.persisted) location.reload(); });

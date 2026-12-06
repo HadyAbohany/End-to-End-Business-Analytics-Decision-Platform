@@ -9,6 +9,7 @@ from sqlalchemy import text
 
 from .database import engine
 from .model import FEATURES, SHIPPING_MODEL_PATH, predict
+from .planning import issue_weeks, pinned_policy, planning_policy
 from .shipping_release import FEATURES as SHIPPING_FEATURES
 from .state import START, LAST_PURCHASE, END, get_run, check_snapshot
 
@@ -34,8 +35,11 @@ def start_run(request: NewRun | None = None):
         check_snapshot(conn, model)
         if company is not None and not conn.scalar(text("SELECT 1 FROM raw.sellers WHERE seller_id=:company"), {"company": company}):
             raise HTTPException(404, "Unknown seller.")
-        conn.execute(text("INSERT INTO replay.runs (run_id,clock,model,seller_id) VALUES (:id,:clock,CAST(:model AS jsonb),:company)"),
-                     {"id": run_id, "clock": START, "model": json.dumps(model), "company": company})
+        policy = planning_policy(conn, company)
+        conn.execute(text("""INSERT INTO replay.runs (run_id, clock, model, seller_id, planning_model)
+            VALUES (:id, :clock, CAST(:model AS jsonb), :company, CAST(:planning AS jsonb))"""),
+                     {"id": run_id, "clock": START, "model": json.dumps(model), "company": company,
+                      "planning": json.dumps(policy)})
     return {"run_id": run_id, "clock": START, "seller_id": company, "model_version": model["version"]}
 
 
@@ -65,6 +69,8 @@ def advance(run_id: UUID, request: Advance):
                     INSERT INTO replay.predictions (run_id, order_id, purchased_at, probability)
                     VALUES (:id, :order_id, :purchased_at, :probability)
                 """), records.to_dict("records"))
+        policy = pinned_policy(conn, run_id, run)
+        issue_weeks(conn, run_id, run["seller_id"], policy, run["clock"], until)
         conn.execute(text("UPDATE replay.runs SET clock=:clock WHERE run_id=:id"),
                      {"clock": until, "id": run_id})
     return {"run_id": run_id, "clock": until, "new_predictions": count}

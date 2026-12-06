@@ -6,6 +6,10 @@ The local implementation uses one FastAPI application with modules for replay, s
 
 The Arabic shipping workspace is served by FastAPI at `/shipping`. Each company opens a seller-scoped replay. The replay module scores arrivals with its pinned model and commits the batch together with the clock update. Shipping reads the ranked queue and case management records the team's action. PostgreSQL builds historical features as of checkout. The training notebook exports the fitted logistic parameters consumed by the scorer. Future departments can register their own FastAPI routers and use the same run and order identifiers.
 
+### Weekly planning department
+
+At `/planning` the planner resumes the same seller and simulation clock as shipping. New runs pin a forecasting policy. At each Monday boundary the replay saves the one-week estimate and its release version in the transaction that advances the clock. Requests spanning several Mondays issue each forecast from the preceding complete weeks. The weekly API releases actuals and the signed difference at the following Monday boundary.
+
 ## Original proposal
 
 Every diagram is a **proposed design**, not a deployed or validated system. Dataset scale (~99k orders, ~1M geography rows) does not justify a distributed platform. The main challenge is temporal correctness, not throughput. See [audit](01_DATASET_AUDIT.md), [replay](05_REPLAY_AND_DATA_DESIGN.md) and [contracts](07_API_AND_EVENT_CONTRACTS.md).

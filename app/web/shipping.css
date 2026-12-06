@@ -331,3 +331,23 @@ textarea {
 [hidden] {
   display: none !important;
 }
+
+.departments {
+  width: min(1120px, 93vw);
+  margin: auto;
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.departments a {
+  padding: 12px 0 9px;
+  text-decoration: none;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+}
+.departments a[aria-current] { color: var(--green); border-color: var(--green); font-weight: bold; }
+.week-stats { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); }
+.week-stats > div { padding: 12px clamp(8px, 3vw, 24px); }
+.week-stats > div + div { border-inline-start: 1px solid var(--line); }
+.week-stats strong { display: block; width: fit-content; direction: ltr; font-size: clamp(1.3rem, 4vw, 2rem); }
+#method { color: var(--green); }

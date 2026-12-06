@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>التخطيط الأسبوعي | Olist</title>
+  <link rel="stylesheet" href="/assets/shipping.css">
+  <script src="/assets/company-run.js" defer></script>
+  <script src="/assets/planning.js" defer></script>
+</head>
+<body>
+  <header><div class="bar">
+    <strong class="brand" dir="ltr">olist<span>.</span></strong><span class="line"></span>
+    <span>عمليات الشركة</span><a href="/docs">دليل الـAPI ↗</a>
+  </div></header>
+  <nav class="departments" aria-label="أقسام الشركة">
+    <a href="/shipping">الشحن</a><a href="/planning" aria-current="page">التخطيط الأسبوعي</a>
+  </nav>
+  <main>
+    <div class="heading">
+      <div><h1>التخطيط الأسبوعي</h1><p>قدّر عدد طلبات الشركة من الاثنين للأحد، وقارن التوقع بالفعلي عند إغلاق الأسبوع.</p></div>
+      <div class="stamp"><small>توقيت المحاكاة</small><strong id="clock">—</strong></div>
+    </div>
+    <section class="controls" aria-label="اختيار الشركة وتوقيت المحاكاة">
+      <label>الشركة البائعة<select id="company" disabled></select></label>
+      <button id="start" class="primary" disabled>فتح خطة الشركة</button>
+      <button id="advance" disabled>إغلاق الأسبوع وعرض الفعلي</button>
+    </section>
+    <p id="message" role="status" aria-live="polite">جارٍ تحميل الشركات…</p>
+    <section class="panel" id="summary" hidden aria-labelledby="week-label">
+      <div class="panel-heading"><div><h2 id="week-label"></h2><p id="week-range"></p></div><span id="method"></span></div>
+      <div class="week-stats">
+        <div><small>الطلبات المتوقعة</small><strong id="forecast">—</strong></div>
+        <div><small>الطلبات الفعلية</small><strong id="actual">—</strong></div>
+        <div><small>الفرق عن التوقع</small><strong id="difference">—</strong></div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-heading"><div><h2>سجل الأسابيع</h2><p>الفرق = الفعلي − المتوقع. الرقم الموجب معناه إن الطلبات زادت عن التوقع.</p></div></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>الأسبوع</th><th>طريقة التوقع</th><th>المتوقع</th><th>الفعلي</th><th>الفرق</th><th>الحالة</th></tr></thead>
+        <tbody id="weeks"></tbody>
+      </table></div>
+      <p class="empty" id="empty">اختار الشركة وافتح خطتها لعرض التوقعات.</p>
+    </section>
+  </main>
+</body>
+</html>

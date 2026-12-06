@@ -1,0 +1,16 @@
+{
+  "method": "shared_ridge",
+  "inputs": [
+    "Last week",
+    "Four-week mean",
+    "Eight-week mean"
+  ],
+  "weights": [
+    0.29067045915165085,
+    0.30374932527194626,
+    0.39647381260935144
+  ],
+  "intercept": 0.1249017016568672,
+  "source_fingerprint": "6de4b2b67516d9c8a2d29e3e5161850a04467fc5180b5ebcbab9c6e0c99beb31",
+  "version": "weekly-ridge-v1-fc51efd11e76"
+}

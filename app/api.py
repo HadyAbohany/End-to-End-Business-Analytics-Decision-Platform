@@ -19,3 +19,8 @@ app.mount("/assets", StaticFiles(directory=WEB), name="assets")
 @app.get("/shipping", include_in_schema=False)
 def shipping_dashboard():
     return FileResponse(WEB / "index.html")
+
+
+@app.get("/planning", include_in_schema=False)
+def planning_dashboard():
+    return FileResponse(WEB / "planning.html")
