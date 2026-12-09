@@ -26,12 +26,29 @@ const charts = (() => {
       track.append(fill); item.append(caption,track); host.append(item);
     }
   }
+  const lineData = new WeakMap();
+  const resizeCharts = new ResizeObserver(entries => {
+    for (const entry of entries) {
+      const host=entry.target, data=lineData.get(host);
+      const width=Math.round(entry.contentRect.width);
+      if (width && data && Math.max(260,width)!==data.width && host.querySelector("svg")) {
+        const expanded=host.querySelector("details").open;
+        line(host,data.labels,data.series);
+        host.querySelector("details").open=expanded;
+      }
+    }
+  });
   function line(host, labels, series) {
     host.replaceChildren();
     const legend = el("div",null,"legend");
     for (const [index,s] of series.entries()) legend.append(el("span",s.label,"series-"+index));
     const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
-    svg.setAttribute("viewBox","0 0 620 188");
+    // The viewport follows the card so chart lettering keeps its CSS pixel size.
+    const width = Math.max(260, Math.round(host.getBoundingClientRect().width) || 620);
+    const height = host.id === "preview" ? 135 : Math.min(216,Math.max(160,width*0.29));
+    const bottom = height-30;
+    const left = 45, right = width-24;
+    svg.setAttribute("viewBox","0 0 "+width+" "+height);
     svg.setAttribute("role","img"); svg.setAttribute("aria-label",series.map(s=>s.label).join(" and ")+" by period");
     function shape(tag,attrs,content) {
       const node=document.createElementNS(svg.namespaceURI,tag);
@@ -39,19 +56,29 @@ const charts = (() => {
       if (content != null) node.textContent=content;
       svg.append(node); return node;
     }
-    const max=Math.max(1,...series.flatMap(s=>s.values.filter(v=>v!=null)));
-    const x=i=>labels.length===1?320:52+i*540/(labels.length-1), y=v=>150-v*124/max;
-    for(let i=0;i<=3;i++){
-      const v=max*i/3;
-      shape("line",{x1:50,x2:597,y1:y(v),y2:y(v),class:"gridline"});
-      shape("text",{x:43,y:y(v)+4,"text-anchor":"end"},number.format(Math.round(v)));
+    const peak=Math.max(1,...series.flatMap(s=>s.values.filter(v=>v!=null)));
+    const power=10**Math.floor(Math.log10(peak/4));
+    const step=Math.max(1,([1,2,2.5,5,10].find(tick=>tick*power>=peak/4) || 10)*power);
+    const max=Math.ceil(peak/step)*step;
+    const x=i=>labels.length===1?(left+right)/2:left+i*(right-left)/(labels.length-1);
+    const y=v=>bottom-v*(bottom-18)/max;
+    for(let v=0;v<=max;v+=step){
+      shape("line",{x1:left,x2:right,y1:y(v),y2:y(v),class:"gridline"});
+      shape("text",{x:left-8,y:y(v)+4,"text-anchor":"end"},number.format(v));
     }
-    labels.forEach((l,i)=>shape("text",{x:x(i),y:177,"text-anchor":"middle"},l));
+    const labelCount=Math.min(labels.length,Math.max(2, Math.floor((right-left)/54)+1));
+    const visibleLabels=new Set(Array.from({length:labelCount},(_,i)=>
+      Math.round(i*(labels.length-1)/Math.max(1,labelCount-1))));
+    labels.forEach((label,i)=>{
+      if(visibleLabels.has(i)) {
+        shape("text",{x:x(i),y:height-7,"text-anchor":"middle"},label);
+      }
+    });
     series.forEach((s,j)=>{
       const points=s.values.flatMap((v,i)=>v==null?[]:[[x(i),y(v),i,v]]);
       if (!points.length) return;
       const path=points.map(([a,b],i)=>(i?"L":"M")+a+" "+b).join(" ");
-      if (!j) shape("path",{d:path+" L"+points.at(-1)[0]+" 150 H"+points[0][0]+" Z",class:"area"});
+      if (!j) shape("path",{d:path+" L"+points.at(-1)[0]+" "+bottom+" H"+points[0][0]+" Z",class:"area"});
       shape("path",{d:path,class:"plot series-"+j});
       points.forEach(([a,b,i,v])=>{
         const p=shape("circle",{cx:a,cy:b,r:3.8,class:"point series-"+j});
@@ -60,8 +87,10 @@ const charts = (() => {
     });
     const details=el("details");details.append(el("summary","Chart data"));
     const list=el("ul");
-    labels.forEach((label,i)=>list.append(el("li",label+" · "+series.map(s=>s.label+" "+(s.values[i]==null?"pending":number.format(s.values[i]))).join(" · "))));
+    labels.forEach((label,i)=>list.append(el("li",label+" · "+series.map(s=>s.label+" "+(s.values[i]==null?(s.missing || "pending"):number.format(s.values[i]))).join(" · "))));
     details.append(list);host.append(legend,svg,details);
+    lineData.set(host,{labels,series,width});
+    resizeCharts.observe(host);
   }
   function table(host, headings, rows) {
     const table=el("table"), head=table.createTHead().insertRow(), body=table.createTBody();

@@ -115,6 +115,7 @@ async function refresh() {
     $("answered").textContent = data.answered;
     $("response-rate").textContent = data.total_scored ? percent(data.answered / data.total_scored) : "—";
   }
+  if ($("detail").open) $("detail").close();
   $("rows").replaceChildren();
   for (const [key, n] of Object.entries(data.counts)) $("n-" + key).textContent = n;
   document
@@ -131,7 +132,11 @@ async function refresh() {
     const button = document.createElement("button");
     button.textContent = "Details";
     button.setAttribute("aria-label", "Details for order " + order.order_id.slice(0, 10));
-    button.onclick = () => act(() => details(order));
+    button.className = "row-link";
+    button.onclick = () => act(async () => {
+      await details(order);
+      for (const other of $("rows").rows) other.classList.toggle("selected", other === row);
+    });
     cell(row, "").append(button);
   }
   $("empty").hidden = !!data.orders.length;
@@ -147,7 +152,22 @@ function fact(name, val) {
   dd.textContent = val;
   $("facts").append(dt, dd);
 }
+const wideQueue = matchMedia("(min-width: 1100px)");
+wideQueue.addEventListener("change", () => { if ($("detail").open) $("detail").close(); });
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && $("detail").open && !$("detail").matches(":modal")) $("detail").close();
+});
+$("detail").addEventListener("close", () => {
+  const row = $("rows").querySelector(".selected");
+  row?.classList.remove("selected");
+  if (document.activeElement === document.body) row?.querySelector("button")?.focus();
+});
+const noteDrafts = new Map();
+$("note").addEventListener("input", () => {
+  if (state.selected && !$("note").readOnly) noteDrafts.set(state.selected.order_id, $("note").value);
+});
 async function details(order) {
+  const timeline = isCustomerService ? null : await api("/runs/"+state.run+"/orders/"+order.order_id);
   state.selected = order;
   $("order-id").textContent = order.order_id;
   $("facts").replaceChildren();
@@ -163,17 +183,19 @@ async function details(order) {
     fact("Observed review", order.review_score == null ? "Awaiting review" : order.review_score + " / 5");
     if (order.answered_at) fact("Reviewed", date(order.answered_at));
   } else {
-    await shippingFacts(order);
+    shippingFacts(order,timeline);
   }
-  $("note").value = order.note || "";
   const done = order.section === "history";
+  $("note").value = (!done && noteDrafts.has(order.order_id)) ? noteDrafts.get(order.order_id) : (order.note || "");
   $("note").readOnly = done;
   document.querySelector(".actions").hidden = done;
-  if (!$("detail").open) $("detail").showModal();
+  if (!$("detail").open) {
+    if (!isCustomerService && wideQueue.matches) $("detail").show();
+    else $("detail").showModal();
+  }
 }
-async function shippingFacts(order) {
-  const result = await api("/runs/" + state.run + "/orders/" + order.order_id);
-  fact("Checkout delay risk", percent(order.probability));
+function shippingFacts(order, result) {
+  $("detail-risk").textContent = percent(order.probability);
   fact("Customer state", order.customer_state || "—");
   fact("Promised delivery", date(order.promised_date));
   fact("Promised lead time", order.promised_days == null ? "—" : order.promised_days + " days");
@@ -198,6 +220,7 @@ async function save(status) {
     status,
     note: $("note").value,
   });
+  noteDrafts.delete(state.selected.order_id);
   $("detail").close();
   state.tab = status === "closed" ? "history" : "following";
   state.offset = 0;

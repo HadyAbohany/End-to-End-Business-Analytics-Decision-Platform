@@ -47,7 +47,9 @@ function render() {
     const choose = charts.el("button", null, "row-link");
     choose.append(code);
     choose.onclick = () => selectSeller(seller).catch(error => { $("message").textContent = error.message; });
-    identity.append(choose, " · ", seller.city, " · ", seller.state);
+    identity.append(choose);
+    row.insertCell().textContent = seller.city.replace(/\b\w/g, c => c.toUpperCase()) + ", " + seller.state;
+    row.insertCell().textContent = seller.method === "shared_ridge" ? "Shared Ridge" : "Previous week";
     row.dataset.seller = seller.seller_id;
     row.insertCell().textContent = number.format(seller.previous_orders);
     row.insertCell().textContent = number.format(seller.forecast);
@@ -55,7 +57,6 @@ function render() {
     delta.dir = "ltr";
     delta.textContent = signed.format(seller.expected_change);
     row.insertCell().append(delta);
-    row.insertCell().textContent = seller.method === "shared_ridge" ? "Ridge" : "Previous week";
     if (board.closed) {
       row.insertCell().textContent = number.format(seller.actual);
       const error = document.createElement("bdi");
@@ -95,16 +96,15 @@ async function selectSeller(seller) {
   const values = [seller.previous_orders,seller.forecast];
   if (board.closed) {labels.push("Actual orders"); values.push(seller.actual);}
   charts.bars($("target-bars"),labels,values);
+  $("variance").hidden = !board.closed;
+  $("variance").querySelector("strong").textContent = board.closed
+    ? signed.format(Number((seller.actual-seller.forecast).toFixed(1))) : "";
   $("seller-trend").textContent = "Loading seller history…";
-  const weeks = board.available_weeks.filter(w => w <= board.week_start).slice(-8);
-  const history = [];
-  for (const w of weeks) {
-    if (request !== requestId) return;
-    const record = w === board.week_start ? seller : (await api("/runs/"+runId+"/planning/sellers?"+new URLSearchParams({week_start:w,seller_id:seller.seller_id,limit:1}))).rows[0];
-    history.push(record);
-  }
-  if (request === requestId) charts.line($("seller-trend"),weeks.map(w=>day.format(new Date(w+"T00:00:00Z"))),[
-    {label:"Actual",values:history.map(r=>r.actual)}, {label:"Forecast",values:history.map(r=>r.forecast)}]);
+  const history = await api("/runs/"+runId+"/planning/sellers/"+seller.seller_id+
+    "/history?week_start="+board.week_start);
+  if (request !== requestId) return;
+  charts.line($("seller-trend"),history.map(r=>day.format(new Date(r.monday+"T00:00:00Z"))),[
+    {label:"Actual",values:history.map(r=>r.actual)}, {label:"Forecast",missing:"not issued",values:history.map(r=>r.forecast)}]);
 }
 
 async function initialize() {

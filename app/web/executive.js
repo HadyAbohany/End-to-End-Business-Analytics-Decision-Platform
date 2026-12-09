@@ -40,7 +40,14 @@
       svg.setAttribute("d",states[r.code].path);
       svg.setAttribute("fill",["#152c27","#365748","#527e58","#80af68","#bcf36a"][[1,10,50,150].filter(n=>r.orders>=n).length]);
       if(filter===r.code)svg.classList.add("active");
-      svg.addEventListener("click",()=>choose(filter===r.code?"":r.code));
+      const select = () => { choose(filter===r.code?"":r.code); $("state").focus(); };
+      svg.setAttribute("tabindex","0"); svg.setAttribute("role","button");
+      svg.setAttribute("aria-label",states[r.code].name+" · "+r.orders+" orders");
+      svg.setAttribute("aria-pressed",String(filter===r.code));
+      svg.addEventListener("click",select);
+      svg.addEventListener("keydown",event=>{
+        if(event.key==="Enter" || event.key===" "){event.preventDefault();select();}
+      });
       const title=document.createElementNS(svg.namespaceURI,"title");title.textContent=states[r.code].name+" · "+r.orders+" orders";svg.append(title);
       $("map").append(svg);
     }
@@ -50,20 +57,37 @@
       return [link,fmt(r.orders),fmt(r.delivered),fmt(r.late),rate(r.delivered-r.late,r.delivered)];
     }));
   }
+  const initial = new URLSearchParams(location.search);
+  if (initial.get("start")) $("period").value=initial.get("start");
+  if (initial.get("measure")==="sales") $("measure").value="sales";
+  let initialState=/^[A-Z]{2}$/.test(initial.get("state") || "") ? initial.get("state") : "";
+  function updateUrl(){
+    const url=new URL(location.href);
+    for (const [key,value] of [["start",$("period").value],["state",$("state").value],["measure",$("measure").value]]) {
+      if (value) url.searchParams.set(key,value);
+      else url.searchParams.delete(key);
+    }
+    history.replaceState(null,"",url);
+  }
   async function load(){
     const serial=++revision;
-    if(!$("period").value) return;
+    $("report").hidden=true; $("retry").hidden=true;
+    if(!$("period").value) { $("message").textContent="Choose a week beginning date.";return; }
     $("message").textContent="Loading historical records…";
     try {
       const q=new URLSearchParams({start:$("period").value});
-      if($("state").value)q.set("state",$("state").value);
+      const filter = $("state").value || initialState;
+      if(filter)q.set("state",filter);
       const [map, data]=await Promise.all([states || companyRun.api("/assets/brazil-states.json"),companyRun.api("/analytics/executive?"+q)]);
       if(serial!==revision)return;
       if(!states) for(const [k,s] of Object.entries(map).sort()) $("state").add(new Option(k+" · "+s.name,k));
-      states=map;result=data;draw();$("message").textContent="";
-    } catch(error){if(serial===revision)$("message").textContent=error.message;}
+      if(initialState){$("state").value=initialState;initialState="";if(!$("state").value) return load();}
+      updateUrl();
+      states=map;result=data;$("report").hidden=false;draw();$("message").textContent="";
+    } catch(error){if(serial===revision){$("report").hidden=true;$("message").textContent=error.message;$("retry").hidden=false;}}
   }
+  $("retry").onclick=load;
   $("period").onchange=$("state").onchange=load;
-  $("measure").onchange=()=>{if(result)draw();};
+  $("measure").onchange=()=>{if(result){updateUrl();draw();}};
   load();
 })();

@@ -122,3 +122,33 @@ def seller_comparison(run_id: UUID, week_start: date | None = None, seller_id: s
         """), params).mappings().all()
         return dict(clock=clock, available_weeks=weeks, week_start=origin, week_end=origin + WEEK,
                     closed=closed, increasing=increasing, total=total, rows=rows)
+
+
+@router.get("/runs/{run_id}/planning/sellers/{seller_id}/history")
+def seller_history(run_id: UUID, seller_id: str, week_start: date):
+    """Eight weekly observations, with actuals available only after week close."""
+    with engine.begin() as conn:
+        run = get_run(conn, run_id, lock=True)
+        if run["seller_id"] is not None:
+            raise HTTPException(422, "Seller comparison requires a marketplace run.")
+        if (week_start.weekday() != 0 or week_start < FIRST_MONDAY.date()
+                or week_start >= LAST_PURCHASE.date() or week_start > run["clock"].date()):
+            raise HTTPException(422, "Select an available forecast Monday.")
+        if not conn.scalar(text("SELECT 1 FROM m3.planning_companies WHERE seller_id=:seller"),
+                           {"seller": seller_id}):
+            raise HTTPException(404, "Unknown planning seller.")
+        weeks = [week_start - n * WEEK for n in reversed(range(8))]
+        for monday in weeks:
+            if monday >= FIRST_MONDAY.date():
+                ensure_forecasts(conn, run_id, monday)
+        rows = conn.execute(text("""
+            SELECT dates.monday, f.forecast,
+                   CASE WHEN dates.monday + 7 <= :today THEN coalesce(w.orders,0) END AS actual
+            FROM unnest(CAST(:weeks AS date[])) AS dates(monday)
+            LEFT JOIN m3.company_weeks w ON w.monday=dates.monday AND w.seller_id=:seller
+            LEFT JOIN replay.planning_seller_forecasts f
+              ON f.run_id=:run AND f.origin=dates.monday AND f.seller_id=:seller
+            ORDER BY dates.monday
+        """), {"weeks": weeks, "seller": seller_id, "today": run["clock"].date(),
+               "run": run_id}).mappings().all()
+        return rows

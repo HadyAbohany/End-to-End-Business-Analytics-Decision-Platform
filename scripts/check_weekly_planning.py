@@ -109,6 +109,14 @@ def check():
             assert row["previous_orders"] == source.get(datetime(2018, 5, 28).date(), 0)
             assert row["forecast"] == expected["forecast"]
             assert row["expected_change"] == row["forecast"] - row["previous_orders"]
+        history_path = board + "/" + regular + "/history?week_start="
+        series = api(history_path + "2018-06-04")
+        assert len(series) == 8 and series[-1]["actual"] is None
+        assert series[-1]["forecast"] == first["forecast"]
+        for point in series[:-1]:
+            assert point["forecast"] is None
+            assert point["actual"] == raw.get(datetime.fromisoformat(point["monday"]).date(), 0)
+        api(history_path + "2018-06-11", expected=422)
         api(board + "?week_start=2018-06-11", expected=422)
         api(board + "?week_start=2018-06-05", expected=422)
         step(market, "2018-06-10")
@@ -117,6 +125,7 @@ def check():
         assert api(board)["available_weeks"] == ["2018-06-04", "2018-06-11"]
         closed_board = api(board + "?week_start=2018-06-04&seller_id=" + regular)
         row, = closed_board["rows"]
+        assert api(history_path + "2018-06-04")[-1]["actual"] == row["actual"]
         assert closed_board["closed"] and row["actual"] == raw.get(datetime(2018, 6, 4).date(), 0)
         assert row["forecast"] == first["forecast"]
         assert api(board + "?seller_id=" + regular)["rows"][0]["previous_orders"] == row["actual"]

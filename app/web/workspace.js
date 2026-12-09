@@ -1,8 +1,8 @@
 const workspace = (() => {
-  const sections = [
-    ["Workspace", [["home", "/", "Overview"], ["executive", "/executive", "Executive Dashboard"]]],
-    ["Operations", [["shipping", "/shipping", "Shipping"], ["customer-service", "/customer-service", "Customer Service"], ["planning", "/planning", "Weekly Planning"]]],
-    ["Models", [["models", "/models", "Model Performance"]]],
+  const pages = [
+    ["home", "/", "Overview"], ["executive", "/executive", "Executive dashboard"],
+    ["shipping", "/shipping", "Shipping"], ["planning", "/planning", "Weekly planning"],
+    ["customer-service", "/customer-service", "Customer service"], ["models", "/models", "Models"],
   ];
   const paths = {
     brand: "M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5",
@@ -19,12 +19,13 @@ const workspace = (() => {
   }
   document.addEventListener("DOMContentLoaded", () => {
     const screen = document.body.dataset.screen;
-    const nav = sections.map(([group, pages]) => '<small>'+group+'</small>'+pages.map(([id, url, title]) =>
-      '<a href="'+url+'" '+(id === screen ? 'aria-current="page"' : '')+'>'+icon(id)+title+'</a>').join("")).join("");
+    const nav = pages.map(([id, url, title]) =>
+      '<a href="'+url+'" '+(id === screen ? 'aria-current="page"' : '')+'>'+title+'</a>').join("");
     document.getElementById("workspace-header").innerHTML =
       '<a class="brand" href="/" aria-label="Olist overview">'+icon("brand")+'olist</a>'+
       '<button id="menu" aria-expanded="false" aria-controls="navigation">Menu</button>'+
-      '<nav aria-label="Workspace" id="navigation">'+nav+'<div class="rail-foot"><small>Appearance</small><span class="swatch"></span>Petrol &amp; lime<a href="/docs">'+icon("docs")+'API guide ↗</a></div></nav>';
+      '<nav aria-label="Workspace" id="navigation">'+nav+
+      '<a class="api-link" href="/docs">API guide</a><span class="appearance"><i></i>Petrol &amp; lime</span></nav>';
     const menu = document.getElementById("menu");
     menu.onclick = () => menu.setAttribute("aria-expanded", String(menu.getAttribute("aria-expanded") !== "true"));
     document.addEventListener("keydown", e => {
