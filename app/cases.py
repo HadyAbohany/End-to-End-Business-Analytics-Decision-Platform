@@ -29,6 +29,8 @@ class CaseResult(CaseUpdate):
 def update_case(run_id: UUID, team: Team, order_id: str, update: CaseUpdate):
     with engine.begin() as conn:
         run = get_run(conn, run_id, lock=True)
+        if run["department"] and run["department"] != team:
+            raise HTTPException(403,"Use the matching department board.")
         clock = run["clock"]
         params = {"run": run_id, "order": order_id, "team": team, "clock": clock, **update.model_dump()}
         if team == "shipping":

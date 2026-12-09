@@ -9,6 +9,11 @@
     charts.line(byId("preview"),["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],[{label:"Orders",values:days.map(d=>data.daily_states.filter(r=>r.day===d).reduce((n,r)=>n+r.orders,0))}]);
   }
   async function department(team, key, path) {
+    if(document.body.dataset.department && document.body.dataset.department!==team){
+      byId(key+"-value").closest("article").hidden=true;
+      if(team==="shipping") await preview("2018-06-08").catch(error=>{byId("preview").textContent=error.message;});
+      return;
+    }
     let day="2018-06-08";
     try {
       const run=await companyRun.marketplace(team);

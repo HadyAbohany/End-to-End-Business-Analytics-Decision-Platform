@@ -21,7 +21,7 @@ function range(monday, shift = 0) {
 
 function controls() {
   for (const id of ["company", "sort", "week"]) $(id).disabled = busy || !board;
-  $("advance").disabled = busy || !board || board.closed;
+  $("advance").disabled = !companyRun.canEdit() || busy || !board || board.closed;
   $("prev").disabled = busy || !board || offset === 0;
   $("next").disabled = busy || !board || offset + pageSize >= board.total;
 }

@@ -1,52 +1,81 @@
-import os
+import html
 from pathlib import Path
+from urllib.parse import quote
 
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.staticfiles import StaticFiles
 
-from . import analytics, dashboard, review_capacity, cases, customer_service, planning, planning_board, replay, shipping
+from . import analytics, cases, customer_service, dashboard, identity, planning, planning_board, replay, review_capacity, shipping
+from .access import Access, admin_scope, session_scope, verify_write, workspace_scope
 
 app = FastAPI(title="Olist decision platform", version="1")
-origins = [origin.strip() for origin in os.getenv("OLIST_FRONTEND_ORIGINS", "").split(",") if origin.strip()]
-if origins:
-    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "PUT"],
-                       allow_headers=["Content-Type"])
-
-for module in (replay, shipping, customer_service, planning, planning_board, analytics, dashboard, review_capacity, cases):
-    app.include_router(module.router)
-
-
 WEB = Path(__file__).parent / "web"
-app.mount("/assets", StaticFiles(directory=WEB), name="assets")
+app.include_router(identity.router)
+for module in (replay, shipping, customer_service, planning, planning_board, analytics, dashboard, review_capacity, cases):
+    app.include_router(module.router, dependencies=[Depends(workspace_scope)])
 
 
-@app.get("/", include_in_schema=False)
-def home_dashboard():
-    return FileResponse(WEB / "home.html")
+@app.middleware("http")
+async def browser_protection(request: Request, call_next):
+    try:
+        verify_write(request)
+    except HTTPException as error:
+        return JSONResponse({"detail":error.detail},status_code=error.status_code)
+    response = await call_next(request)
+    if not request.url.path.startswith("/assets/"):
+        response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    return response
 
 
-@app.get("/shipping", include_in_schema=False)
-def shipping_dashboard():
-    return FileResponse(WEB / "index.html")
+class Assets(StaticFiles):
+    async def get_response(self, path, scope):
+        if Path(path).suffix not in (".css",".js",".json",".webp"):
+            raise HTTPException(404,"Asset not found.")
+        return await super().get_response(path,scope)
 
 
-@app.get("/planning", include_in_schema=False)
-def planning_dashboard():
-    return FileResponse(WEB / "planning.html")
+app.mount("/assets", Assets(directory=WEB), name="assets")
+
+PAGES = {"/":"home.html","/shipping":"index.html","/planning":"planning.html",
+         "/customer-service":"customer-service.html","/executive":"executive.html","/models":"models.html",
+         "/members":"members.html","/workspaces":"workspaces.html"}
 
 
-@app.get("/customer-service", include_in_schema=False)
-def customer_service_dashboard():
-    return FileResponse(WEB / "customer-service.html")
+@app.exception_handler(StarletteHTTPException)
+async def access_error(request: Request, exc):
+    if request.url.path in PAGES and exc.status_code in (401,403):
+        target = request.url.path + ("?"+request.url.query if request.url.query else "")
+        url = "/sign-in?next="+quote(target,safe="") if exc.status_code==401 else "/access-denied"
+        return RedirectResponse(url,303)
+    return JSONResponse({"detail":exc.detail},status_code=exc.status_code,headers=exc.headers)
 
 
-@app.get("/executive", include_in_schema=False)
-def executive_dashboard():
-    return FileResponse(WEB / "executive.html")
+def workspace_page(request: Request, access: Access = Depends(session_scope)):
+    path = request.url.path
+    if path!="/workspaces" and not access.workspace_id:
+        return RedirectResponse("/workspaces",303)
+    if path=="/members":
+        admin_scope(request,access)
+    team = {"/shipping":"shipping","/customer-service":"cx","/planning":"planning"}.get(path)
+    if team and not access.allows_team(team):
+        raise HTTPException(403,"This department is outside your role.")
+    info = {"workspace":access.workspace_id or "", "role":access.role or "", "department":access.department or "",
+            "workspace-name":access.workspace_name or ""}
+    attrs = " ".join(f'data-{k}="{html.escape(str(v),quote=True)}"' for k,v in info.items())
+    return HTMLResponse((WEB/PAGES[path]).read_text().replace("<body ",f"<body {attrs} ",1))
 
 
-@app.get("/models", include_in_schema=False)
-def model_performance():
-    return FileResponse(WEB / "models.html")
+for route in PAGES:
+    app.add_api_route(route,workspace_page,methods=["GET"],include_in_schema=False)
+
+
+@app.get("/sign-in",include_in_schema=False)
+@app.get("/accept-invitation",include_in_schema=False)
+@app.get("/access-denied",include_in_schema=False)
+def account_page():
+    return FileResponse(WEB/"account.html")

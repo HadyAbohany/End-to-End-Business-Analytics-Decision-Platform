@@ -25,7 +25,7 @@ function controls() {
   const active = !!state.run && !!state.clock;
   $("start").hidden = state.busy || active;
   $("start").disabled = state.busy || active;
-  $("advance").disabled = state.busy || !active || !state.clock || date(state.clock) === "2018-10-30";
+  $("advance").disabled = !companyRun.canEdit() || state.busy || !active || !state.clock || date(state.clock) === "2018-10-30";
   $("company").disabled = state.busy;
   $("prev").disabled = state.busy || !active || state.offset === 0;
   $("next").disabled =
@@ -185,7 +185,7 @@ async function details(order) {
   } else {
     shippingFacts(order,timeline);
   }
-  const done = order.section === "history";
+  const done = order.section === "history" || !companyRun.canEdit();
   $("note").value = (!done && noteDrafts.has(order.order_id)) ? noteDrafts.get(order.order_id) : (order.note || "");
   $("note").readOnly = done;
   document.querySelector(".actions").hidden = done;

@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Members & invitations | Olist</title><meta name="theme-color" content="#081615"><link rel="stylesheet" href="/assets/shipping.css">
+<script defer src="/assets/workspace.js"></script><script defer src="/assets/company-run.js"></script><script defer src="/assets/membership.js"></script></head>
+<body data-screen="members"><a class="skip" href="#main">Skip to content</a><header id="workspace-header"></header>
+<main id="main"><div class="heading"><div><h1>Members & invitations</h1><p>Manage roles and department access in this workspace.</p></div></div>
+<p id="feedback" role="status" aria-live="polite"></p>
+<form class="panel member-form" id="invite"><h2>Invite a member</h2>
+<label>Email address<input name="email" type="email" required maxlength="254" autocomplete="off"></label>
+<div id="invite-grant"></div><button class="primary">Create invitation</button>
+<label id="share" hidden>Private invitation link · valid for 48 hours<input id="invite-link" readonly></label></form>
+<section class="panel"><h2>Members</h2><div class="table-wrap"><table><thead><tr><th>Email</th><th>Access</th><th>Actions</th></tr></thead><tbody id="members"></tbody></table></div></section>
+<section class="panel"><h2>Pending invitations</h2><div id="pending"></div></section></main></body></html>

@@ -19,13 +19,30 @@ const workspace = (() => {
   }
   document.addEventListener("DOMContentLoaded", () => {
     const screen = document.body.dataset.screen;
-    const nav = pages.map(([id, url, title]) =>
+    const department = document.body.dataset.department;
+    const teams = {shipping:"shipping", planning:"planning", "customer-service":"cx"};
+    const nav = pages.filter(([id])=>!department || !teams[id] || teams[id]===department).map(([id, url, title]) =>
       '<a href="'+url+'" '+(id === screen ? 'aria-current="page"' : '')+'>'+title+'</a>').join("");
     document.getElementById("workspace-header").innerHTML =
       '<a class="brand" href="/" aria-label="Olist overview">'+icon("brand")+'olist</a>'+
       '<button id="menu" aria-expanded="false" aria-controls="navigation">Menu</button>'+
       '<nav aria-label="Workspace" id="navigation">'+nav+
-      '<a class="api-link" href="/docs">API guide</a><span class="appearance"><i></i>Petrol &amp; lime</span></nav>';
+      '<div class="account-nav"><button id="account-toggle" aria-expanded="false" aria-controls="account-menu">Workspace</button>'+
+      '<div id="account-menu" hidden><strong id="workspace-label"></strong><a href="/workspaces">Workspaces</a>'+
+      (document.body.dataset.role==="admin"?'<a href="/members">Members &amp; invitations</a>':'')+
+      '<a href="/docs">API guide</a><button id="logout">Sign out</button></div></div></nav>';
+    const account = document.getElementById("account-toggle");
+    const panel = document.getElementById("account-menu");
+    account.textContent = (document.body.dataset.workspaceName || "Account")+" ▾";
+    document.getElementById("workspace-label").textContent = (document.body.dataset.role || "Account").replace("_"," ");
+    function setAccount(open) { panel.hidden=!open; account.setAttribute("aria-expanded",String(open)); }
+    account.onclick=()=>setAccount(panel.hidden);
+    document.addEventListener("click",event=>{if(!event.target.closest(".account-nav"))setAccount(false);});
+    document.addEventListener("keydown",event=>{if(event.key==="Escape" && !panel.hidden){setAccount(false);account.focus();}});
+    document.getElementById("logout").onclick=async()=>{
+      try {await companyRun.api("/access/logout","POST");location.replace("/sign-in");}
+      catch(error){document.getElementById("workspace-label").textContent=error.message;}
+    };
     const menu = document.getElementById("menu");
     menu.onclick = () => menu.setAttribute("aria-expanded", String(menu.getAttribute("aria-expanded") !== "true"));
     document.addEventListener("keydown", e => {
@@ -35,3 +52,5 @@ const workspace = (() => {
   });
   return {icon};
 })();
+
+window.addEventListener("pageshow",event=>{if(event.persisted)location.reload();});

@@ -10,3 +10,6 @@ models/*.joblib
 **/OLIST_EDA_CELL_BY_CELL_*.md
 !models/customer_service_reviews_v2.joblib
 !models/customer_service_waiting_v1.joblib
+
+# Local access bootstrap links and credentials
+.local-access/

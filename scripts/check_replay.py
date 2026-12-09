@@ -1,29 +1,26 @@
 """Exercise the running local API against the audited Olist snapshot."""
+import atexit
 from datetime import datetime, timedelta
-import json
 from pathlib import Path
 import sys
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
 
 from sqlalchemy import text
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.database import engine
 
+from access_test_client import Fixture
+
+_client = None
+
 
 def api(path, method="GET", body=None, expected=200):
-    data = json.dumps(body).encode() if body is not None else None
-    request = Request("http://127.0.0.1:8000" + path, data=data, method=method,
-                      headers={"Content-Type": "application/json"})
-    try:
-        response = urlopen(request, timeout=120)
-    except HTTPError as error:
-        response = error
-    with response:
-        payload = response.read().decode()
-        assert response.status == expected, (path, response.status, payload)
-        return json.loads(payload)
+    global _client
+    if _client is None:
+        fixture = Fixture()
+        atexit.register(fixture.close)
+        _client, _, _ = fixture.owner("Regression")
+    return _client.api(path,method,body,expected)
 
 
 def check():

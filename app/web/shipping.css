@@ -200,3 +200,24 @@ body[data-screen=home] .card-link{align-self:end}
   body:is([data-screen=shipping],[data-screen=customer-service]) .subnav{margin-bottom:12px}
   #queue-controls{margin:10px 0 14px}
 }
+.account-nav{margin-left:auto;align-self:center;position:relative}
+#account-toggle{max-width:min(240px,35vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#account-menu{position:absolute;right:0;top:calc(100% + 8px);min-width:215px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 32px #0006}
+#account-menu strong{display:block;text-transform:capitalize;color:var(--muted);padding:4px 8px}
+#account-menu a{min-height:40px;padding:6px 8px}
+#account-menu button{margin-top:6px}
+.auth-header{padding:20px clamp(20px,4vw,60px);border-bottom:1px solid var(--line);background:var(--nav)}
+.auth-header .brand{display:inline-flex;color:var(--accent);border:0}
+.auth-page main{display:grid;place-items:center;min-height:76vh}
+.auth-card{width:min(100%,430px);padding:clamp(20px,4vw,38px);border-top:3px solid var(--accent)}
+.auth-card h1{font-size:34px}
+.auth-card form,.member-form{display:grid;gap:16px}
+.auth-card form{margin-top:24px}
+.auth-card input,.member-form input{width:100%}
+.auth-card details,#feedback:not(:empty){margin:16px 0}
+.member-form{margin:20px 0;max-width:740px}.member-form button{justify-self:start}
+.grant-controls,.member-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.grant-controls select{max-width:100%}
+#spaces article{display:grid;gap:10px}#spaces button{justify-self:start}
+#pending>div{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}
+@media(max-width:1040px){.account-nav{margin:0;align-self:stretch}#account-menu{position:static;margin-top:5px}#account-toggle{max-width:100%}}

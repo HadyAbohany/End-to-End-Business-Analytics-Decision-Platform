@@ -10,3 +10,5 @@ uvicorn>=0.30,<1
 scipy>=1.12,<2
 seaborn>=0.13,<1
 xgboost>=3.4,<4
+
+argon2-cffi>=23.1,<26
