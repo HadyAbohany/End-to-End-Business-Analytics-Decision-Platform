@@ -1,6 +1,9 @@
 (() => {
   const $ = id => document.getElementById(id);
   const fmt = n => charts.number.format(n);
+  const categoryNames = {health_beauty:"Health & beauty", watches_gifts:"Watches & gifts",
+    bed_bath_table:"Bed, bath & table", computers_accessories:"Computers & accessories"};
+  const categoryName = value => categoryNames[value] || (value[0].toUpperCase()+value.slice(1)).replaceAll("_"," ");
   const money = n => charts.money.format(n);
   const sum = (rows,key) => rows.reduce((n,r)=>n+Number(r[key]),0);
   const rate = (n,d) => d ? (100*n/d).toFixed(1)+"%" : "—";
@@ -25,7 +28,7 @@
     charts.line($("trend"),days.map(d=>new Date(d+"T00:00:00Z").toLocaleDateString("en-US",{weekday:"short",timeZone:"UTC"})),[0,-7].map((delta,i)=>({
       label:(i?"Prior week":"Selected week")+" · "+charts.fmtDate(charts.shift(start,delta)),
       values:days.map(d=>sum(filtered.filter(r=>r.day===charts.shift(d,delta)),key))})));
-    charts.bars($("categories"),result.categories.map(r=>r.category.replaceAll("_"," ")),result.categories.map(r=>Number(r.sales)),money);
+    charts.bars($("categories"),result.categories.map(r=>categoryName(r.category)),result.categories.map(r=>Number(r.sales)),money);
     if(!result.categories.length) $("categories").textContent="No item sales in this selection.";
     const volumes=Object.keys(states).map(code=>{
       const rows=result.daily_states.filter(r=>r.state===code && r.day>=start);

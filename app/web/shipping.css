@@ -41,7 +41,7 @@ h1+p,h2+p,h3+p{margin-top:7px}
 .stamp strong,.stamp small,label{display:block}
 .stamp strong{margin-top:4px}
 .panel,.metric,.dept-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:clamp(17px,1.65vw,27px);min-width:0}
-.panel+.panel,.grid+.panel,.section-title,.grid+.grid{margin-top:20px}
+:not(.grid)>.panel+.panel,.grid+.panel,.section-title,.grid+.grid{margin-top:20px}
 .grid,.directory,.metrics{display:grid;gap:16px}
 .grid{grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr)}
 .directory{grid-template-columns:repeat(3,minmax(0,1fr))}
