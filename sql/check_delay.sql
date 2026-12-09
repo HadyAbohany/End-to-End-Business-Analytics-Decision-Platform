@@ -36,5 +36,20 @@ BEGIN
     IF label IS DISTINCT FROM true THEN RAISE EXCEPTION 'Delivery on following day'; END IF;
     SELECT to_jsonb(f) INTO STRICT after_delivery FROM m1.delay_features f WHERE order_id='depi_test_order';
     IF before_delivery <> after_delivery THEN RAISE EXCEPTION 'Purchase-time features changed'; END IF;
+
+    INSERT INTO raw.order_items (order_id, order_item_id, price, freight_value)
+    VALUES ('depi_test_order', 1, 10, 2), ('depi_test_order', 2, 20, 3);
+    INSERT INTO raw.order_payments (order_id, payment_sequential, payment_value)
+    VALUES ('depi_test_order', 1, 5), ('depi_test_order', 2, 30);
+    IF (SELECT count(*) FROM analytics.payment_reconciliation
+        WHERE order_id='depi_test_order' AND item_value=30 AND freight_value=5
+          AND payment_count=2 AND payment_total=35 AND difference=0) <> 1
+    THEN RAISE EXCEPTION 'Multiple items and payments must reconcile once per order'; END IF;
+
+    INSERT INTO raw.order_reviews (order_id, review_id, review_score, review_answer_timestamp)
+    VALUES ('depi_test_order', 'depi_early_review', 1, '2017-05-31');
+    IF NOT EXISTS (SELECT 1 FROM analytics.event_quarantine
+                   WHERE order_id='depi_test_order' AND issue='review_before_purchase')
+    THEN RAISE EXCEPTION 'Review before checkout should be quarantined'; END IF;
 END $$;
 ROLLBACK;

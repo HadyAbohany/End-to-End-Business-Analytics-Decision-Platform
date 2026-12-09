@@ -1,14 +1,14 @@
 # Olist Planning Executive Summary
 
-**PLANNING COMPLETE — NO IMPLEMENTATION PERFORMED.**
+This document records the original feasibility review. For the implemented shipping and planning workspaces, see the [operating guide](../README.md) and [current project status](../PROJECT_PLAN_AR.md).
 
-Both supplied Markdown briefs were read as source material; the user's request controls scope. All nine CSVs were fully scanned in memory. The requested `data/raw/` directory is absent; the actual source is `/Users/hadyahmed/Downloads/archive-3/`. No source data was moved or modified. Only Markdown planning documents were created.
+Both supplied Markdown briefs were read as source material; the user's request controls scope. All nine CSVs were fully scanned in memory. At the time of that review, the source files were in `/Users/hadyahmed/Downloads/archive-3/`. No source data was moved or modified. Only Markdown planning documents were created.
 
 ## Evidence and Recommendation
 
 The snapshot contains 99,441 orders, 112,650 items, 103,886 payments, 99,224 review rows, 99,441 customer records, 32,951 products, 3,095 sellers, 1,000,163 geolocation rows and 71 translations. Exact columns, nulls, keys, timestamp ranges, hashes, FK coverage and anomalies are in the [audit](01_DATASET_AUDIT.md).
 
-Recommend a local modular FastAPI/PostgreSQL/Streamlit design, a scoring/batch worker and a separately isolated replay scheduler. Use durable DB jobs first; Redis, MLflow, React and separate inference services are optional extensions. The scheduler can read future truth; API, scoring and UI cannot. No architecture, service or model has been implemented or performance-validated.
+Recommend a local modular FastAPI/PostgreSQL/Streamlit design, a scoring/batch worker and a separately isolated replay scheduler. Use durable DB jobs first; Redis, MLflow, React and separate inference services are optional extensions. The scheduler can read future truth; API, scoring and UI cannot. The proposal below predates the local implementation.
 
 | Capability | Verdict |
 |---|---|

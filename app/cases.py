@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
@@ -5,8 +6,9 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
+from .cx_scoring import enable_cx
 from .database import engine
-from .state import LAST_PURCHASE, get_run
+from .state import get_run
 
 router = APIRouter(tags=["Case management"])
 Team = Literal["shipping", "cx"]
@@ -17,22 +19,28 @@ class CaseUpdate(BaseModel):
     note: str = Field(default="", max_length=2000)
 
 
-@router.put("/runs/{run_id}/cases/{team}/{order_id}")
+class CaseResult(CaseUpdate):
+    order_id: str
+    team: Team
+    updated_at: datetime
+
+
+@router.put("/runs/{run_id}/cases/{team}/{order_id}", response_model=CaseResult)
 def update_case(run_id: UUID, team: Team, order_id: str, update: CaseUpdate):
     with engine.begin() as conn:
         run = get_run(conn, run_id, lock=True)
         clock = run["clock"]
-        params = {"run": run_id, "order": order_id, "team": team, "clock": clock,
-                  "stop": min(clock, LAST_PURCHASE), "company": run["seller_id"], **update.model_dump()}
+        params = {"run": run_id, "order": order_id, "team": team, "clock": clock, **update.model_dump()}
         if team == "shipping":
             eligible = conn.scalar(text("""
                 SELECT 1 FROM replay.predictions WHERE run_id=:run AND order_id=:order
             """), params)
         else:
+            enable_cx(conn, run_id, run)
             eligible = conn.scalar(text("""
-                SELECT 1 FROM raw.orders WHERE order_id=:order AND order_purchase_timestamp < :stop AND replay.in_company(order_id,:company)
-                    AND order_delivered_customer_date >= order_purchase_timestamp
-                    AND order_delivered_customer_date < :clock
+                SELECT 1 FROM replay.cx_predictions p JOIN m2.deliveries d USING(order_id)
+                WHERE p.run_id=:run AND p.order_id=:order AND d.delivered_at < :clock
+                  AND (d.answered_at IS NULL OR d.answered_at >= :clock)
             """), params)
         if not eligible:
             raise HTTPException(404, "Order is not available for this team at the current clock.")

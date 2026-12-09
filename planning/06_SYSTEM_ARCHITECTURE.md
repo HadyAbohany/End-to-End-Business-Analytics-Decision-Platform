@@ -1,14 +1,14 @@
 # Platform architecture
 
-The local implementation uses one FastAPI application with modules for replay, shipping, customer service, case management, weekly planning and operational analytics. PostgreSQL stores run state. Offline training publishes a frozen model. See the [running architecture, startup and endpoints](../README.md). The design below records the earlier expansion proposal.
+The local FastAPI gateway owns replay, company queues, case management and operational analytics in PostgreSQL. Three independently runnable HTTP services serve frozen shipping, customer service and weekly planning models. The gateway prepares features and persists decisions with the replay clock. See the [model API contracts](../docs/model-api.md) and [startup instructions](../README.md). The expansion proposal below records the earlier design.
 
 ### Shipping department
 
-The Arabic shipping workspace is served by FastAPI at `/shipping`. Each company opens a seller-scoped replay. The replay module scores arrivals with its pinned model and commits the batch together with the clock update. Shipping reads the ranked queue and case management records the team's action. PostgreSQL builds historical features as of checkout. The training notebook exports the fitted logistic parameters consumed by the scorer. Future departments can register their own FastAPI routers and use the same run and order identifiers.
+The Arabic shipping workspace is served by FastAPI at `/shipping`. The shipping screen opens a marketplace replay and filters seller-linked orders within that run. The replay module scores arrivals with its pinned model and commits the batch together with the clock update. Shipping reads the ranked queue and case management records the team's action. PostgreSQL builds historical features as of checkout. The training notebook exports the fitted logistic parameters consumed by the scorer. Future departments can register their own FastAPI routers and use the same run and order identifiers.
 
 ### Weekly planning department
 
-At `/planning` the planner resumes the same seller and simulation clock as shipping. New runs pin a forecasting policy. At each Monday boundary the replay saves the one-week estimate and its release version in the transaction that advances the clock. Requests spanning several Mondays issue each forecast from the preceding complete weeks. The weekly API releases actuals and the signed difference at the following Monday boundary.
+At `/planning` the planner resumes one marketplace replay. The comparison endpoint pins the Ridge release on first use and atomically stores one forecast per seller when a week is first read. Only the eight completed weeks preceding the target Monday supply model inputs. Sorting, pagination and seller filtering use those stored forecasts. The endpoint releases each seller’s actual at the next Monday boundary. The original weekly endpoint continues to serve seller-scoped and aggregate replay histories.
 
 ## Original proposal
 

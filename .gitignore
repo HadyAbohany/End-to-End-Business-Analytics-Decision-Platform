@@ -6,8 +6,7 @@ __pycache__/
 .DS_Store
 data/raw/
 .env
-notebooks/OLIST_EDA_CELL_BY_CELL_*.md
-models/*.json
-!models/shipping_v2.json
-!models/weekly_planning_v1.json
 models/*.joblib
+**/OLIST_EDA_CELL_BY_CELL_*.md
+!models/customer_service_reviews_v2.joblib
+!models/customer_service_waiting_v1.joblib

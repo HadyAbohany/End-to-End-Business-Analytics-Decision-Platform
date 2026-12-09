@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#081615">
+  <title>Executive Dashboard | Olist</title>
+  <link rel="stylesheet" href="/assets/shipping.css">
+  <script defer src="/assets/workspace.js"></script>
+  <script defer src="/assets/company-run.js"></script>
+  <script defer src="/assets/charts.js"></script>
+  <script defer src="/assets/executive.js"></script>
+</head>
+<body data-screen="executive">
+  <a class="skip" href="#main">Skip to content</a>
+  <header id="workspace-header"></header>
+  <main id="main" tabindex="-1">
+    <div class="heading"><div><h1>Executive Dashboard</h1><p>Marketplace orders, merchandise value and delivery reliability.</p></div></div>
+
+    <div class="controls"><label>Week beginning<input id="period" type="date" value="2018-06-04" required></label><label>Customer state<select id="state"><option value="">All states</option></select></label></div><p role="status" id="message" aria-live="polite"></p>
+    <div class="metrics" id="metrics"></div><div class="grid">
+    <section class="panel"><div class="panel-heading"><h2>Order &amp; sales trends</h2><select id="measure" aria-label="Trend measure"><option value="orders">Orders</option><option value="sales">Item value (BRL)</option></select></div><div id="trend" class="chart"></div></section>
+    <section class="panel"><h2>Top product categories</h2><p>Ranked by merchandise value</p><div id="categories"></div></section></div>
+    <section class="panel"><h2>Performance by state</h2><p>Choose a destination to filter the purchase cohort.</p><div class="grid"><div><svg id="map" class="geo" viewBox="0 0 310 300" aria-label="Brazilian states by order volume"></svg><small>Darker to brighter · 0, 1–9, 10–49, 50–149, 150+ orders</small></div><div id="destinations" class="table-wrap"></div></div></section>
+    <p class="source">Purchased during the selected week · Outcomes from completed historical records · Currency BRL · State boundaries: Click That ’Hood</p>
+  </main>
+
+</body>
+</html>

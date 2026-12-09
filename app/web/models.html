@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#081615">
+  <title>Model Performance | Olist</title>
+  <link rel="stylesheet" href="/assets/shipping.css">
+  <script defer src="/assets/workspace.js"></script>
+  <script defer src="/assets/company-run.js"></script>
+  <script defer src="/assets/charts.js"></script>
+</head>
+<body data-screen="models">
+  <a class="skip" href="#main">Skip to content</a>
+  <header id="workspace-header"></header>
+  <main id="main" tabindex="-1">
+    <div class="heading"><div><h1>Model Performance</h1><p>Temporal holdout results for the policies used in each workspace.</p></div></div>
+
+    <div class="directory"><article class="dept-card"><span class="dept-icon" data-icon="shipping"></span><h3>Shipping delay</h3><strong class="big-number">61.61%</strong><b>Recall at an 8% alert threshold</b><p>Accuracy 75.68% · Alert precision 8.90%. Scored at purchase, with known delivery outcomes.</p><a class="card-link" href="/shipping#capacity">Review daily capacity →</a></article>
+    <article class="dept-card"><span class="dept-icon" data-icon="customer-service"></span><h3>Customer review risk</h3><strong class="big-number">0.1916</strong><b>Average precision at delivery</b><p>18,691 known first reviews, including 1,621 low ratings. Open cases are ranked again using elapsed waiting time.</p><a class="card-link" href="/customer-service#insights">Explore review insights →</a></article>
+    <article class="dept-card"><span class="dept-icon" data-icon="planning"></span><h3>Weekly seller demand</h3><strong class="big-number">1.80</strong><b>Mean absolute error · orders per week</b><p>Shared Ridge on 43 regular sellers over 12 weeks. Repeating the prior week averaged 2.03 orders of error on the same cohort.</p><a class="card-link" href="/planning">Compare seller forecasts →</a></article></div>
+    <p class="source">Source: Olist temporal model evaluations · Shipping purchase cohort Jun 1 – Aug 26, 2018</p>
+  </main>
+
+</body>
+</html>

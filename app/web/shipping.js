@@ -1,8 +1,10 @@
 const $ = (id) => document.getElementById(id);
 const api = companyRun.api;
+const isCustomerService = document.body.dataset.screen === "customer-service";
+const department = isCustomerService ? "customer-service" : "shipping";
+const sellerLabels = new Map();
 const state = {
   run: null,
-  company: null,
   tab: "new",
   offset: 0,
   count: 0,
@@ -13,16 +15,17 @@ const state = {
 const date = (value) => (value ? value.replace("T", " ").slice(0, 10) : "—");
 const percent = (value) => (100 * value).toFixed(1) + "%";
 const events = {
-  OrderPlaced: "تم الشراء",
-  OrderApproved: "تم الاعتماد",
-  CarrierHandoff: "تسليم لشركة الشحن",
-  OrderDelivered: "تسليم للعميل",
-  ReviewSubmitted: "تسجيل تقييم",
+  OrderPlaced: "Order placed",
+  OrderApproved: "Order approved",
+  CarrierHandoff: "Carrier handoff",
+  OrderDelivered: "Delivered",
+  ReviewSubmitted: "Review submitted",
 };
 function controls() {
-  const active = !!state.run && state.company === $("company").value;
-  $("start").disabled = state.busy || !$("company").value || active;
-  $("advance").disabled = state.busy || !active || date(state.clock) === "2018-10-30";
+  const active = !!state.run && !!state.clock;
+  $("start").hidden = state.busy || active;
+  $("start").disabled = state.busy || active;
+  $("advance").disabled = state.busy || !active || !state.clock || date(state.clock) === "2018-10-30";
   $("company").disabled = state.busy;
   $("prev").disabled = state.busy || !active || state.offset === 0;
   $("next").disabled =
@@ -41,7 +44,7 @@ async function act(fn) {
     await fn();
   } catch (e) {
     ($("detail").open ? $("detail-error") : $("message")).textContent =
-      "تعذّر تنفيذ الطلب. " + e.message;
+      "Unable to complete the request. " + e.message;
   } finally {
     state.busy = false;
     controls();
@@ -54,42 +57,64 @@ function cell(row, value, cls) {
   return td;
 }
 function status(row) {
+  if (isCustomerService) {
+    if (row.review_score != null) return "Observed review " + row.review_score + " / 5";
+    return { closed: "Closed", acknowledged: "Following" }[row.status] || "Awaiting review";
+  }
   if (row.delivered_at)
     return row.is_late === null
-      ? "تم التسليم"
+      ? "Delivered"
       : row.is_late
-        ? "تم التسليم متأخرًا"
-        : "تم التسليم في الموعد";
-  return { closed: "مغلقة", acknowledged: "قيد المتابعة" }[row.status] || "للمراجعة";
+        ? "Delivered late"
+        : "Delivered on time";
+  return { closed: "Closed", acknowledged: "Following" }[row.status] || "To review";
 }
 function clearView() {
+  state.clock = null;
+  state.count = 0;
+  state.selected = null;
+  document.querySelectorAll("[data-tab]").forEach((button) =>
+    button.setAttribute("aria-pressed", String(button.dataset.tab === state.tab)),
+  );
   $("rows").replaceChildren();
   $("empty").hidden = false;
-  $("empty").textContent = "افتح قائمة الشركة لعرض طلباتها.";
+  $("empty").textContent = "Loading queue…";
   for (const key of ["new", "following", "history"]) $("n-" + key).textContent = "—";
   $("page").textContent = "";
   $("clock").textContent = "—";
+  if (isCustomerService) $("coverage").hidden = true;
 }
 async function refresh() {
   const limit = Number($("size").value);
+  const sellerFilter = $("company").value ? "&seller_id=" + encodeURIComponent($("company").value) : "";
   const data = await api(
     "/runs/" +
       state.run +
-      "/shipping/workspace?tab=" +
+      "/" + department + "/workspace?tab=" +
       state.tab +
       "&offset=" +
       state.offset +
       "&limit=" +
-      limit,
+      limit + (isCustomerService ? "&ranking=waiting" : "&scope=assigned") + sellerFilter,
   );
-  if (data.seller_id !== state.company) throw new Error("اختيار الشركة غير متطابق.");
+  if (data.seller_id !== null) throw new Error("Unexpected marketplace scope.");
+  if ((data.filter_seller_id ?? "") !== $("company").value)
+    throw new Error("Unexpected seller scope.");
   state.clock = data.clock;
   state.count = data.counts[state.tab];
   if (state.offset > 0 && !data.orders.length) {
     state.offset = Math.max(0, state.offset - limit);
     return refresh();
   }
-  $("clock").textContent = date(data.clock);
+  $("clock").textContent = charts.fmtDate(data.clock);
+  $("advance").textContent = date(data.clock) === "2018-10-30" ? "End of replay" : "Advance to " + charts.fmtDate(charts.shift(data.clock, 1));
+  document.dispatchEvent(new CustomEvent("workspace-data", {detail:data}));
+  if (isCustomerService) {
+    $("coverage").hidden = false;
+    $("scored").textContent = data.total_scored;
+    $("answered").textContent = data.answered;
+    $("response-rate").textContent = data.total_scored ? percent(data.answered / data.total_scored) : "—";
+  }
   $("rows").replaceChildren();
   for (const [key, n] of Object.entries(data.counts)) $("n-" + key).textContent = n;
   document
@@ -97,20 +122,22 @@ async function refresh() {
     .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tab === state.tab)));
   for (const order of data.orders) {
     const row = $("rows").insertRow();
-    cell(row, order.position, "number");
-    cell(row, order.order_id.slice(0, 10), "number");
-    cell(row, date(order.promised_date));
-    cell(row, percent(order.probability), "risk");
+    cell(row, isCustomerService ? state.offset + row.sectionRowIndex + 1 : order.position, "number");
+    cell(row, order.order_id.slice(0, 10));
+    const when = isCustomerService ? order.delivered_at : order.promised_date;
+    cell(row, when ? charts.fmtDate(when) : "—");
+    cell(row, percent(order.priority_probability ?? order.probability), "risk");
     cell(row, status(order));
     const button = document.createElement("button");
-    button.textContent = "تفاصيل";
+    button.textContent = "Details";
+    button.setAttribute("aria-label", "Details for order " + order.order_id.slice(0, 10));
     button.onclick = () => act(() => details(order));
     cell(row, "").append(button);
   }
   $("empty").hidden = !!data.orders.length;
-  $("empty").textContent = "لا توجد طلبات في هذه القائمة عند التوقيت الحالي.";
+  $("empty").textContent = "No orders in this queue at the simulation date.";
   $("page").textContent = data.orders.length
-    ? state.offset + 1 + "–" + (state.offset + data.orders.length) + " من " + state.count
+    ? state.offset + 1 + "–" + (state.offset + data.orders.length) + " of " + state.count
     : "";
 }
 function fact(name, val) {
@@ -121,21 +148,42 @@ function fact(name, val) {
   $("facts").append(dt, dd);
 }
 async function details(order) {
-  const result = await api("/runs/" + state.run + "/orders/" + order.order_id);
   state.selected = order;
   $("order-id").textContent = order.order_id;
   $("facts").replaceChildren();
-  fact("درجة الخطر", percent(order.probability));
-  fact("ولاية العميل", order.customer_state || "—");
-  fact("موعد التسليم الموعود", date(order.promised_date));
-  fact("المدة الموعودة", order.promised_days == null ? "—" : order.promised_days + " يوم");
+  fact("Sellers on order", order.seller_ids.map(id => sellerLabels.get(id) || id).join(", ") || "—");
+  if (isCustomerService) {
+    if (order.priority_probability != null) fact("Waiting-adjusted risk", percent(order.priority_probability));
+    fact("Low-review risk at delivery", percent(order.probability));
+    fact("Delivered", date(order.delivered_at));
+    fact("Delivery against promise", order.delay_days == null ? "—" : order.delay_days === 0 ? "On the promised day" :
+      Math.abs(order.delay_days) + (order.delay_days > 0 ? " days after promise" : " days before promise"));
+    fact("Time awaiting review", order.waiting_days + " days");
+    fact("Scored", date(order.scored_at));
+    fact("Observed review", order.review_score == null ? "Awaiting review" : order.review_score + " / 5");
+    if (order.answered_at) fact("Reviewed", date(order.answered_at));
+  } else {
+    await shippingFacts(order);
+  }
+  $("note").value = order.note || "";
+  const done = order.section === "history";
+  $("note").readOnly = done;
+  document.querySelector(".actions").hidden = done;
+  if (!$("detail").open) $("detail").showModal();
+}
+async function shippingFacts(order) {
+  const result = await api("/runs/" + state.run + "/orders/" + order.order_id);
+  fact("Checkout delay risk", percent(order.probability));
+  fact("Customer state", order.customer_state || "—");
+  fact("Promised delivery", date(order.promised_date));
+  fact("Promised lead time", order.promised_days == null ? "—" : order.promised_days + " days");
   fact(
-    "متوسط التوصيل السابق لمسار أول بائع",
+    "First seller’s historical route average",
     order.lane_mean_days == null
-      ? "سجل غير كافٍ"
-      : Number(order.lane_mean_days).toFixed(1) + " يوم",
+      ? "Insufficient history"
+      : Number(order.lane_mean_days).toFixed(1) + " days",
   );
-  fact("الحالة", status(order));
+  fact("Status", status(order));
   $("events").replaceChildren();
   for (const e of result.events) {
     const li = document.createElement("li");
@@ -143,14 +191,10 @@ async function details(order) {
       (events[e.event_type] || e.event_type) + " · " + e.event_time.replace("T", " ");
     $("events").append(li);
   }
-  $("note").value = order.note || "";
-  const done = !!order.delivered_at || order.status === "closed";
-  $("note").readOnly = done;
-  document.querySelector(".actions").hidden = done;
-  if (!$("detail").open) $("detail").showModal();
 }
 async function save(status) {
-  await api("/runs/" + state.run + "/cases/shipping/" + state.selected.order_id, "PUT", {
+  const team = isCustomerService ? "cx" : "shipping";
+  await api("/runs/" + state.run + "/cases/" + team + "/" + state.selected.order_id, "PUT", {
     status,
     note: $("note").value,
   });
@@ -158,34 +202,20 @@ async function save(status) {
   state.tab = status === "closed" ? "history" : "following";
   state.offset = 0;
   await refresh();
-  $("message").textContent = "تم حفظ إجراء فريق الشحن.";
+  $("message").textContent = isCustomerService ? "Customer service action saved." : "Shipping action saved.";
 }
 $("follow").onclick = () => act(() => save("acknowledged"));
 $("close-case").onclick = () => act(() => save("closed"));
-$("company").onchange = () =>
-  act(async () => {
-    state.company = $("company").value;
-    state.run = companyRun.forCompany(state.company);
-    state.offset = 0;
-    state.tab = "new";
-    if (state.run) {
-      companyRun.remember(state.company, state.run);
-      await refresh();
-    } else clearView();
-  });
-$("start").onclick = () =>
-  act(async () => {
-    const company = $("company").value;
-    const run = await api("/runs", "POST", { seller_id: company });
-    state.run = run.run_id;
-    state.company = company;
-    state.tab = "new";
-    state.offset = 0;
-    state.clock = run.clock;
-    companyRun.remember(company, state.run);
-    await api("/runs/" + state.run + "/advance", "POST", { until: "2018-06-08T00:00:00" });
-    await refresh();
-  });
+async function openMarketplace() {
+  state.run = await companyRun.marketplace(isCustomerService ? "cx" : "shipping");
+  await refresh();
+}
+$("company").onchange = () => act(async () => {
+  state.offset = 0;
+  clearView();
+  await openMarketplace();
+});
+$("start").onclick = () => act(initializeWorkspace);
 $("advance").onclick = () =>
   act(async () => {
     const d = new Date(state.clock + "Z");
@@ -218,27 +248,17 @@ $("next").onclick = () =>
     state.offset += Number($("size").value);
     await refresh();
   });
-act(async () => {
-  const companies = await api("/shipping/companies");
-  for (const c of companies)
-    $("company").add(
-      new Option(c.city + " · " + c.state + " · " + c.seller_id.slice(0, 8), c.seller_id),
-    );
-  const old = companyRun.active();
-  if (old && companies.some((c) => c.seller_id === old.company)) {
-    $("company").value = old.company;
-    state.run = old.run;
-    state.company = old.company;
-    try {
-      await refresh();
-      companyRun.remember(old.company, old.run);
-    } catch (e) {
-      if (e.status === 404) companyRun.forget(old.company);
-      state.run = null;
-      clearView();
-      throw e;
+async function initializeWorkspace() {
+  if (!sellerLabels.size) {
+    const companies = await api(isCustomerService ? "/companies" : "/shipping/companies");
+    for (const c of companies) {
+      const label = c.city + " · " + c.state + " · " + c.seller_id.slice(0, 8);
+      sellerLabels.set(c.seller_id, label);
+      $("company").add(new Option(label, c.seller_id));
     }
-  } else clearView();
-});
+  }
+  await openMarketplace();
+}
+act(initializeWorkspace);
 
 window.addEventListener("pageshow", (event) => { if (event.persisted) location.reload(); });

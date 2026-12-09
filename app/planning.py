@@ -4,10 +4,12 @@ from datetime import datetime, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
 from sqlalchemy import text
 
 from .database import engine
-from .planning_model import BASELINE, MODEL_PATH, SOURCE_FILES, fingerprint, forecast_orders
+from .planning_model import BASELINE, MODEL_PATH, SOURCE_FILES, fingerprint
+from .model_client import weekly_forecast
 from .state import LAST_PURCHASE, START, get_run
 
 router = APIRouter(tags=["Weekly planning"])
@@ -21,6 +23,10 @@ def planning_policy(conn, company):
     ), {"company": company})
     if not regular:
         return BASELINE
+    return ridge_policy(conn)
+
+
+def ridge_policy(conn):
     if not MODEL_PATH.is_file():
         raise HTTPException(503, "Run the weekly planning notebook to export the ridge model.")
     model = json.loads(MODEL_PATH.read_text())
@@ -50,7 +56,7 @@ def issue_weeks(conn, run_id, company, model, after, until):
     records = []
     for origin in origins:
         counts = [history.get((origin - n * WEEK).date(), 0) for n in range(8, 0, -1)]
-        records.append({"run": run_id, "origin": origin, "forecast": forecast_orders(model, counts),
+        records.append({"run": run_id, "origin": origin, "forecast": weekly_forecast(model, counts, origin),
                         "method": model["method"], "version": model["version"]})
     conn.execute(text("""
         INSERT INTO replay.weekly_forecasts (run_id,origin,forecast,method,model_version)
@@ -79,7 +85,25 @@ def planning_companies():
         return [dict(row) for row in rows]
 
 
-@router.get("/runs/{run_id}/planning/weekly")
+class ForecastWeek(BaseModel):
+    origin: datetime
+    week_end: datetime
+    forecast: float
+    method: str
+    model_version: str
+    actual: int | None
+    difference: float | None
+
+
+class WeeklyPlan(BaseModel):
+    clock: datetime
+    seller_id: str | None
+    method: str
+    model_version: str
+    weeks: list[ForecastWeek]
+
+
+@router.get("/runs/{run_id}/planning/weekly", response_model=WeeklyPlan)
 def weekly_forecasts(run_id: UUID):
     with engine.begin() as conn:
         run = get_run(conn, run_id, lock=True)

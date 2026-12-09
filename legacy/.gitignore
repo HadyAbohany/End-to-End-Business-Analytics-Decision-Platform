@@ -1,0 +1,4 @@
+/.olist-db/
+/.olist-socket/
+/sql/exports/
+__pycache__/

@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 from contextlib import closing
+from decimal import Decimal
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -16,6 +17,15 @@ TABLES = (
     "customers", "products", "sellers", "category_translation", "geolocation",
     "orders", "order_items", "order_payments", "order_reviews",
 )
+AUDITED_ID = "b348465849e0a8fd2d9e32dd5755a6465642e8cf9da1c21db6873bd07d3b6f75"
+AUDITED_TOTALS = {
+    "orders": 99441, "unique_orders": 99441, "without_items": 775,
+    "item_value": Decimal("13591643.70"), "freight_value": Decimal("2251909.54"),
+    "payment_value": Decimal("16008872.12"), "matched_orders": 98665, "mismatches": 303,
+    "known_deliveries": 96476, "late_deliveries": 6535, "cx_labeled": 91064, "cx_negative": 8613,
+}
+
+
 def source_file(table):
     if table == "category_translation":
         return "product_category_name_translation.csv"
@@ -90,6 +100,8 @@ def load(cur, source):
                           (SELECT sum(payment_value) FROM raw.order_payments)""")
     if cur.fetchone() != (totals["item_value"], totals["freight_value"], totals["payment_value"]):
         raise ValueError("Monetary totals did not reconcile")
+    if snapshot == AUDITED_ID and totals != AUDITED_TOTALS:
+        raise ValueError(f"Snapshot differs from audited totals: {totals}")
     cur.execute("SELECT issue, count(*) FROM analytics.event_quarantine GROUP BY issue ORDER BY issue")
     return dict(snapshot_id=snapshot, reused=reused, sources=counts,
                 reconciliation=totals, quarantined=dict(cur.fetchall()))
@@ -97,7 +109,10 @@ def load(cur, source):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-dir", type=Path, default=HERE.parent / "data" / "raw")
+    local_data = HERE.parent / "data" / "raw"
+    default_data = local_data if local_data.is_dir() else Path.home() / "Downloads/archive-3"
+    parser.add_argument("--data-dir", type=Path, default=default_data,
+                        help="Olist CSV directory (defaults to data/raw when available)")
     args = parser.parse_args()
     root = HERE.parent
     export = root / "data" / "delay_training.csv"
@@ -111,6 +126,8 @@ def main():
             cur.execute((HERE / "006_shipping_features.sql").read_text())
             cur.execute((HERE / "007_weekly_planning.sql").read_text())
             cur.execute((HERE / "008_planning_replay.sql").read_text())
+            cur.execute((HERE / "009_customer_service.sql").read_text())
+            cur.execute((HERE / "010_planning_board.sql").read_text())
             cur.execute("SELECT count(*), sum(is_late) FROM m1.delay_training")
             report["training_rows"], report["training_late"] = cur.fetchone()
             # Publish a complete CSV, even if another process is reading the previous export.

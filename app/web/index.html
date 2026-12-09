@@ -1,102 +1,38 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>الشحن | Olist</title>
-    <link rel="stylesheet" href="/assets/shipping.css" />
-    <script src="/assets/company-run.js" defer></script>
-    <script src="/assets/shipping.js" defer></script>
-  </head>
-  <body>
-    <header>
-      <div class="bar">
-        <strong class="brand" dir="ltr">olist<span>.</span></strong
-        ><span class="line"></span><span>عمليات الشركة</span><a href="/docs">دليل الـAPI ↗</a>
-      </div>
-    </header>
-    <nav class="departments" aria-label="أقسام الشركة">
-      <a href="/shipping" aria-current="page">الشحن</a>
-      <a href="/planning">التخطيط الأسبوعي</a>
-    </nav>
-    <main>
-      <div class="heading">
-        <div>
-          <div class="crumb">الأقسام / الشحن</div>
-          <h1>مراجعة الشحن</h1>
-          <p>تابع الطلبات المفتوحة حسب أولويتها، وسجّل إجراء فريق الشحن.</p>
-        </div>
-        <div class="stamp"><small>توقيت المحاكاة</small><strong id="clock">—</strong></div>
-      </div>
-      <section class="controls" aria-label="إعداد المحاكاة">
-        <label>الشركة البائعة<select id="company" disabled></select></label>
-        <button class="primary" id="start" disabled>فتح قائمة الشركة</button>
-        <button id="advance" disabled>تقديم يوم واحد ←</button>
-      </section>
-      <p role="status" id="message" aria-live="polite">جارٍ تحميل الشركات…</p>
-      <section class="panel">
-        <div class="panel-heading">
-          <div>
-            <h2>قائمة الطلبات</h2>
-            <p>الأولوية الأعلى في أول القائمة. الدرجة تقدير لمخاطر التأخير.</p>
-          </div>
-          <label
-            >طلبات في الصفحة<select id="size">
-              <option>10</option>
-              <option>25</option>
-              <option>50</option>
-            </select></label
-          >
-        </div>
-        <nav aria-label="حالة المتابعة" class="tabs">
-          <button type="button" data-tab="new" aria-pressed="true">
-            للمراجعة <b id="n-new">—</b>
-          </button>
-          <button type="button" data-tab="following" aria-pressed="false">
-            قيد المتابعة <b id="n-following">—</b>
-          </button>
-          <button type="button" data-tab="history" aria-pressed="false">
-            السجل <b id="n-history">—</b>
-          </button>
-        </nav>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>الأولوية</th>
-                <th>الطلب</th>
-                <th>وعد التسليم</th>
-                <th>درجة الخطر</th>
-                <th>الحالة</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody id="rows"></tbody>
-          </table>
-        </div>
-        <p class="empty" id="empty">اختر الشركة وافتح قائمتها لبدء المحاكاة.</p>
-        <footer>
-          <span id="page"></span>
-          <div>
-            <button id="prev" disabled>السابق</button><button id="next" disabled>التالي</button>
-          </div>
-        </footer>
-      </section>
-    </main>
-    <dialog id="detail">
-      <form method="dialog"><button class="dismiss" aria-label="إغلاق">×</button></form>
-      <div class="crumb">الشحن / تفاصيل الطلب</div>
-      <h2>متابعة الطلب</h2>
-      <code id="order-id"></code>
-      <dl id="facts"></dl>
-      <h3>الأحداث المسجّلة</h3>
-      <ul id="events"></ul>
-      <label>ملاحظة الفريق<textarea id="note" maxlength="2000" rows="3"></textarea></label>
-      <div class="actions">
-        <button id="follow" class="primary">حفظ المتابعة</button
-        ><button id="close-case">إغلاق الحالة</button>
-      </div>
-      <p id="detail-error" role="status"></p>
-    </dialog>
-  </body>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#081615">
+  <title>Shipping | Olist</title>
+  <link rel="stylesheet" href="/assets/shipping.css">
+  <script defer src="/assets/workspace.js"></script>
+  <script defer src="/assets/company-run.js"></script>
+  <script defer src="/assets/charts.js"></script>
+  <script defer src="/assets/shipping.js"></script>
+  <script defer src="/assets/operations.js"></script>
+</head>
+<body data-screen="shipping">
+  <a class="skip" href="#main">Skip to content</a>
+  <header id="workspace-header"></header>
+  <main id="main" tabindex="-1">
+    <div class="heading"><div><h1>Shipping</h1><p>Review open orders, plan daily capacity and track delivery performance.</p></div><div class="stamp"><small>Simulation date</small><strong id="clock">—</strong></div></div>
+
+    <nav class="subnav" aria-label="Shipping views"><button data-view="queue" aria-pressed="true">Work queue</button><button data-view="capacity" aria-pressed="false">Review capacity</button><button data-view="performance" aria-pressed="false">Performance</button></nav>
+    <div class="controls" id="queue-controls"><label>Seller filter<select id="company" disabled><option value="">All sellers</option></select></label><button id="advance" disabled>Advance one day</button><button id="start" hidden>Reload workspace</button></div><p role="status" id="message" aria-live="polite"></p>
+    <section class="panel" id="view-queue"><div class="panel-heading"><div><h2>Order queue</h2><p>Open orders ranked by checkout delay risk.</p></div>
+    <label>Rows per page<select id="size"><option>10</option><option>25</option><option>50</option></select></label></div>
+    <nav class="tabs" aria-label="Queue status"><button data-tab="new" aria-pressed="true">To review <b id="n-new">—</b></button><button data-tab="following" aria-pressed="false">Following <b id="n-following">—</b></button><button data-tab="history" aria-pressed="false">History <b id="n-history">—</b></button></nav><div class="table-wrap" tabindex="0" aria-label="Orders"><table><thead><tr><th>Rank</th><th>Order</th><th>Promised delivery</th><th>Delay risk</th><th>Status</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <p id="empty" class="empty">Loading orders…</p><footer><span id="page"></span><div><button id="prev" disabled>Previous</button><button id="next" disabled>Next</button></div></footer></section>
+
+    <section id="view-capacity" hidden><div class="controls"><label>Daily review budget<select id="budget"><option>10</option><option selected>20</option><option>50</option></select></label><label>Review strategy<select id="strategy"><option value="risk">Highest checkout risk</option><option value="fifo">Oldest open order</option></select></label></div>
+    <div class="panel"><h2>Daily shortlist</h2><p id="capacity-date"></p><div class="table-wrap" id="shortlist"></div></div>
+    <div class="panel"><h2>Historical test results</h2><p>All sellers · Purchases Jun 1 – Aug 26, 2018 · Outcomes observed before Oct 30.</p><div class="metrics" id="test-metrics"></div><h3>Same-budget comparison</h3><div class="table-wrap" id="policy-table"></div><p class="source">At each daily close, the policy reviews each open order at most once. Unknown delivery outcomes are excluded from precision.</p></div></section>
+    <section id="view-performance" hidden><div class="controls"><label>Week beginning<input id="period" type="date" value="2018-06-04" required></label></div><div id="performance-metrics" class="metrics"></div><div class="grid"><div class="panel"><h2>Delivery volume</h2><div class="chart" id="delivery-trend"></div></div><div class="panel"><h2>Delivery reliability</h2><div id="reliability"></div></div></div><div class="panel"><h2>Deliveries by state</h2><div class="table-wrap" id="delivery-states"></div></div></section>
+  </main>
+  <dialog id="detail" aria-labelledby="detail-title"><form method="dialog"><button class="dismiss" aria-label="Close details">×</button></form>
+    <div class="crumb">Shipping / Order details</div><h2 id="detail-title">Order follow-up</h2><code id="order-id"></code>
+    <dl id="facts"></dl><h3>Order timeline</h3><ul id="events"></ul><label>Team note<textarea id="note" maxlength="2000" rows="3" placeholder="Add a team note…"></textarea></label>
+    <div class="actions"><button id="follow" class="primary">Save follow-up</button><button id="close-case">Close case</button></div><p role="status" id="detail-error"></p></dialog>
+</body>
 </html>

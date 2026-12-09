@@ -1,129 +1,155 @@
 const $ = (id) => document.getElementById(id);
 const api = companyRun.api;
-const firstMonday = "2018-06-04T00:00:00";
-const lastClose = "2018-08-27T00:00:00";
-const number = new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 1 });
-const signed = new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 1, signDisplay: "exceptZero" });
-const day = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "short", timeZone: "UTC" });
-let runId = null;
-let plan = null;
-let busy = true;
+const pageSize = 25;
+const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+const signed = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2, signDisplay: "exceptZero" });
+const day = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", timeZone: "UTC" });
+
+let runId;
+let board;
+let busy = false;
+let offset = 0;
+let week = "";
+
+function range(monday, shift = 0) {
+  const start = new Date(monday + "T00:00:00Z");
+  start.setUTCDate(start.getUTCDate() + shift);
+  const end = new Date(start);
+  end.setUTCDate(end.getUTCDate() + 6);
+  return day.format(start) + " – " + day.format(end);
+}
 
 function controls() {
-  $("company").disabled = busy || !$("company").options.length;
-  $("start").disabled = busy || !$("company").value || !!runId;
-  $("advance").disabled = busy || !plan || plan.clock >= lastClose;
-  $("advance").textContent = plan && plan.clock < firstMonday ? "تقديم الساعة لأول توقع" : "إغلاق الأسبوع وعرض الفعلي";
+  for (const id of ["company", "sort", "week"]) $(id).disabled = busy || !board;
+  $("advance").disabled = busy || !board || board.closed;
+  $("prev").disabled = busy || !board || offset === 0;
+  $("next").disabled = busy || !board || offset + pageSize >= board.total;
 }
 
-function label(method) {
-  return method === "shared_ridge" ? "انحدار Ridge المشترك" : "عدد طلبات الأسبوع السابق";
-}
-
-function range(week) {
-  const sunday = new Date(week.week_end + "Z");
-  sunday.setUTCDate(sunday.getUTCDate() - 1);
-  return day.format(new Date(week.origin + "Z")) + " – " + day.format(sunday);
-}
+let selectedSeller;
+let requestId = 0;
 
 function render() {
-  const weeks = plan?.weeks || [];
-  $("clock").textContent = plan ? plan.clock.slice(0, 10) : "—";
-  $("summary").hidden = weeks.length === 0;
-  $("empty").hidden = weeks.length > 0;
-  $("empty").textContent = plan ? "أول توقع يصدر الاثنين ٤ يونيو." : "اختار الشركة وافتح خطتها لعرض التوقعات.";
-  $("weeks").replaceChildren();
-  if (!weeks.length) return;
-
-  const current = weeks[0];
-  $("week-label").textContent = current.actual === null ? "توقع الأسبوع الحالي" : "آخر أسبوع مكتمل";
-  $("week-range").textContent = range(current);
-  $("method").textContent = label(current.method);
-  $("forecast").textContent = number.format(current.forecast);
-  $("actual").textContent = current.actual === null ? "—" : number.format(current.actual);
-  $("difference").textContent = current.difference === null ? "—" : signed.format(current.difference);
-  for (const week of weeks) {
-    const row = $("weeks").insertRow();
-    const values = [range(week), label(week.method), number.format(week.forecast),
-      week.actual === null ? "—" : number.format(week.actual),
-      week.difference === null ? "—" : signed.format(week.difference),
-      week.actual === null ? "مفتوح" : "مكتمل"];
-    for (const value of values) row.insertCell().textContent = value;
+  $("clock").textContent = charts.fmtDate(board.clock);
+  $("week").replaceChildren(...board.available_weeks.slice().reverse().map(
+    (monday) => new Option(range(monday), monday)));
+  $("week").value = board.week_start;
+  $("range").textContent = "Forecast week " + range(board.week_start) +
+    " · Previous week " + range(board.week_start, -7);
+  $("actual-heading").hidden = $("error-heading").hidden = !board.closed;
+  $("sellers").replaceChildren();
+  for (const seller of board.rows) {
+    const row = $("sellers").insertRow();
+    const identity = row.insertCell();
+    const code = document.createElement("bdi");
+    code.title = seller.seller_id;
+    code.textContent = seller.seller_id.slice(0, 8);
+    const choose = charts.el("button", null, "row-link");
+    choose.append(code);
+    choose.onclick = () => selectSeller(seller).catch(error => { $("message").textContent = error.message; });
+    identity.append(choose, " · ", seller.city, " · ", seller.state);
+    row.dataset.seller = seller.seller_id;
+    row.insertCell().textContent = number.format(seller.previous_orders);
+    row.insertCell().textContent = number.format(seller.forecast);
+    const delta = document.createElement("bdi");
+    delta.dir = "ltr";
+    delta.textContent = signed.format(seller.expected_change);
+    row.insertCell().append(delta);
+    row.insertCell().textContent = seller.method === "shared_ridge" ? "Ridge" : "Previous week";
+    if (board.closed) {
+      row.insertCell().textContent = number.format(seller.actual);
+      const error = document.createElement("bdi");
+      error.dir = "ltr";
+      error.textContent = signed.format(seller.actual - seller.forecast);
+      row.insertCell().append(error);
+    }
   }
+  $("page-info").textContent = board.total
+    ? number.format(offset + 1) + " – " + number.format(offset + board.rows.length) + " of " + number.format(board.total) + " sellers"
+    : "No matching sellers";
+  $("comparison").hidden = false;
 }
 
 async function refresh() {
-  plan = await api("/runs/" + runId + "/planning/weekly");
-  if (plan.seller_id !== $("company").value) throw new Error("اختيار الشركة غير متطابق.");
+  const query = new URLSearchParams({ sort: $("sort").value, offset, limit: pageSize });
+  if ($("company").value) query.set("seller_id", $("company").value);
+  if (week) query.set("week_start", week);
+  board = await api("/runs/" + runId + "/planning/sellers?" + query);
+  week = board.week_start;
   render();
+  const current = board.rows.find(seller => seller.seller_id === selectedSeller) || board.rows[0];
+  if (current) await selectSeller(current);
+  else {
+    requestId++;
+    for (const id of ["seller-trend","target-bars","chart-seller","week-status"]) $(id).replaceChildren();
+  }
+}
+
+async function selectSeller(seller) {
+  const request = ++requestId;
+  selectedSeller = seller.seller_id;
+  document.querySelectorAll("#sellers tr").forEach(r => r.classList.toggle("selected",r.dataset.seller===selectedSeller));
+  $("chart-seller").textContent = seller.seller_id.slice(0,8)+" · "+seller.city+", "+seller.state;
+  $("week-status").textContent = board.closed ? "Closed week · "+range(board.week_start) : "Open week · Actual orders appear after close.";
+  const labels = ["Previous week", "Forecast"];
+  const values = [seller.previous_orders,seller.forecast];
+  if (board.closed) {labels.push("Actual orders"); values.push(seller.actual);}
+  charts.bars($("target-bars"),labels,values);
+  $("seller-trend").textContent = "Loading seller history…";
+  const weeks = board.available_weeks.filter(w => w <= board.week_start).slice(-8);
+  const history = [];
+  for (const w of weeks) {
+    if (request !== requestId) return;
+    const record = w === board.week_start ? seller : (await api("/runs/"+runId+"/planning/sellers?"+new URLSearchParams({week_start:w,seller_id:seller.seller_id,limit:1}))).rows[0];
+    history.push(record);
+  }
+  if (request === requestId) charts.line($("seller-trend"),weeks.map(w=>day.format(new Date(w+"T00:00:00Z"))),[
+    {label:"Actual",values:history.map(r=>r.actual)}, {label:"Forecast",values:history.map(r=>r.forecast)}]);
+}
+
+async function initialize() {
+  const companies = await api("/planning/companies");
+  const options = companies.map((c) => new Option(c.city + " · " + c.state + " · " + c.seller_id.slice(0, 8), c.seller_id));
+  $("company").replaceChildren(new Option("All sellers", ""), ...options);
+  runId = await companyRun.marketplace("planning");
+  await refresh();
 }
 
 async function act(action) {
   if (busy) return;
   busy = true;
   controls();
-  $("message").textContent = "";
+  $("retry").hidden = true;
+  $("message").textContent = "Loading forecasts…";
   try {
     await action();
+    $("message").textContent = "";
   } catch (error) {
-    if (error.status === 404 && runId) {
-      companyRun.forget($("company").value);
-      runId = null;
-      plan = null;
-      render();
-    }
-    $("message").textContent = "تعذّر تنفيذ الطلب. " + error.message;
+    board = null;
+    $("comparison").hidden = true;
+    $("message").textContent = "Unable to load forecasts. " + error.message;
+    $("retry").hidden = false;
   } finally {
     busy = false;
     controls();
   }
 }
 
-async function selectCompany() {
-  const company = $("company").value;
-  runId = companyRun.forCompany(company);
-  plan = null;
-  render();
-  if (runId) {
-    await refresh();
-    companyRun.remember(company, runId);
-  }
+function firstPage() {
+  offset = 0;
+  return refresh();
 }
-
-$("company").onchange = () => act(selectCompany);
-$("start").onclick = () => act(async () => {
-  const company = $("company").value;
-  const run = await api("/runs", "POST", { seller_id: company });
-  runId = run.run_id;
-  companyRun.remember(company, runId);
-  await refresh();
-  await api("/runs/" + runId + "/advance", "POST", { until: firstMonday });
-  await refresh();
+$("company").onchange = $("sort").onchange = () => act(firstPage);
+$("week").onchange = () => act(() => {
+  week = $("week").value;
+  return firstPage();
 });
+$("prev").onclick = () => act(() => { offset -= pageSize; return refresh(); });
+$("next").onclick = () => act(() => { offset += pageSize; return refresh(); });
 $("advance").onclick = () => act(async () => {
-  const closing = plan.weeks[0];
-  const until = closing ? closing.week_end : firstMonday;
-  await api("/runs/" + runId + "/advance", "POST", { until });
-  await refresh();
-  if (closing) {
-    const closed = plan.weeks.find((week) => week.origin === closing.origin);
-    $("message").textContent = "أُغلق أسبوع " + range(closed) + ". الفعلي " +
-      number.format(closed.actual) + " طلب، والفرق " + signed.format(closed.difference) + ".";
-  }
+  await api("/runs/" + runId + "/advance", "POST", { until: board.week_end + "T00:00:00" });
+  week = board.week_start;
+  await firstPage();
 });
-
-busy = false;
-act(async () => {
-  const companies = await api("/planning/companies");
-  const groups = [document.createElement("optgroup"), document.createElement("optgroup")];
-  groups[0].label = "شركات لها سجل منتظم · موديل Ridge";
-  groups[1].label = "شركات أخرى · توقع الأسبوع السابق";
-  for (const c of companies) {
-    groups[c.regular ? 0 : 1].append(new Option(c.city + " · " + c.state + " · " + c.seller_id.slice(0, 8), c.seller_id));
-  }
-  $("company").replaceChildren(...groups);
-  const saved = companyRun.active();
-  if (saved && companies.some((c) => c.seller_id === saved.company)) $("company").value = saved.company;
-  await selectCompany();
-});
-window.addEventListener("pageshow", (event) => { if (event.persisted) location.reload(); });
+$("retry").onclick = () => act(() => { offset = 0; week = ""; return initialize(); });
+act(initialize);

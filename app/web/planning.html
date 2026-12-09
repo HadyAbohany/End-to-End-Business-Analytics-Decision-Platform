@@ -1,48 +1,29 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>التخطيط الأسبوعي | Olist</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#081615">
+  <title>Weekly Planning | Olist</title>
   <link rel="stylesheet" href="/assets/shipping.css">
-  <script src="/assets/company-run.js" defer></script>
-  <script src="/assets/planning.js" defer></script>
+  <script defer src="/assets/workspace.js"></script>
+  <script defer src="/assets/company-run.js"></script>
+  <script defer src="/assets/charts.js"></script>
+  <script defer src="/assets/planning.js"></script>
 </head>
-<body>
-  <header><div class="bar">
-    <strong class="brand" dir="ltr">olist<span>.</span></strong><span class="line"></span>
-    <span>عمليات الشركة</span><a href="/docs">دليل الـAPI ↗</a>
-  </div></header>
-  <nav class="departments" aria-label="أقسام الشركة">
-    <a href="/shipping">الشحن</a><a href="/planning" aria-current="page">التخطيط الأسبوعي</a>
-  </nav>
-  <main>
-    <div class="heading">
-      <div><h1>التخطيط الأسبوعي</h1><p>قدّر عدد طلبات الشركة من الاثنين للأحد، وقارن التوقع بالفعلي عند إغلاق الأسبوع.</p></div>
-      <div class="stamp"><small>توقيت المحاكاة</small><strong id="clock">—</strong></div>
-    </div>
-    <section class="controls" aria-label="اختيار الشركة وتوقيت المحاكاة">
-      <label>الشركة البائعة<select id="company" disabled></select></label>
-      <button id="start" class="primary" disabled>فتح خطة الشركة</button>
-      <button id="advance" disabled>إغلاق الأسبوع وعرض الفعلي</button>
-    </section>
-    <p id="message" role="status" aria-live="polite">جارٍ تحميل الشركات…</p>
-    <section class="panel" id="summary" hidden aria-labelledby="week-label">
-      <div class="panel-heading"><div><h2 id="week-label"></h2><p id="week-range"></p></div><span id="method"></span></div>
-      <div class="week-stats">
-        <div><small>الطلبات المتوقعة</small><strong id="forecast">—</strong></div>
-        <div><small>الطلبات الفعلية</small><strong id="actual">—</strong></div>
-        <div><small>الفرق عن التوقع</small><strong id="difference">—</strong></div>
-      </div>
-    </section>
-    <section class="panel">
-      <div class="panel-heading"><div><h2>سجل الأسابيع</h2><p>الفرق = الفعلي − المتوقع. الرقم الموجب معناه إن الطلبات زادت عن التوقع.</p></div></div>
-      <div class="table-wrap"><table>
-        <thead><tr><th>الأسبوع</th><th>طريقة التوقع</th><th>المتوقع</th><th>الفعلي</th><th>الفرق</th><th>الحالة</th></tr></thead>
-        <tbody id="weeks"></tbody>
-      </table></div>
-      <p class="empty" id="empty">اختار الشركة وافتح خطتها لعرض التوقعات.</p>
-    </section>
+<body data-screen="planning">
+  <a class="skip" href="#main">Skip to content</a>
+  <header id="workspace-header"></header>
+  <main id="main" tabindex="-1">
+    <div class="heading"><div><h1>Weekly Planning</h1><p>Compare seller forecasts with completed weeks and review actual orders after close.</p></div><div class="stamp"><small>Simulation date</small><strong id="clock">—</strong></div></div>
+
+    <div class="controls"><label>Forecast week<select id="week" disabled></select></label><label>Seller filter<select id="company" disabled><option value="">All sellers</option></select></label><label>Expected change<select id="sort" disabled><option value="increase">Largest increase first</option><option value="decrease">Largest decrease first</option></select></label><button class="primary" id="advance" disabled>Close forecast week</button></div>
+    <p role="status" id="message" aria-live="polite"></p><button id="retry" hidden>Retry</button><div id="comparison" hidden><div class="grid">
+    <div class="panel"><h2>Forecast vs. actual orders</h2><p id="chart-seller"></p><div id="seller-trend" class="chart"></div></div>
+    <div class="panel"><h2>Target week review</h2><p id="week-status"></p><div id="target-bars"></div></div></div>
+    <section class="panel"><h2>Seller comparison</h2><p id="range"></p><div class="table-wrap"><table><thead><tr><th>Seller / location</th><th>Previous week</th><th>Forecast</th><th>Expected change</th><th>Method</th><th id="actual-heading">Actual</th><th id="error-heading">Actual − forecast</th></tr></thead><tbody id="sellers"></tbody></table></div>
+    <footer><span id="page-info"></span><div><button id="prev" disabled>Previous</button><button id="next" disabled>Next</button></div></footer></section></div>
   </main>
+
 </body>
 </html>

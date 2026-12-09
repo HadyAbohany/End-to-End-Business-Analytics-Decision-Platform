@@ -82,6 +82,45 @@ def check():
         step(legacy, "2018-06-11")
         following, previous = weeks(legacy)
         assert following["method"] == "shared_ridge" and previous["forecast"] == before["forecast"]
+        market = new(None)
+        board = market + "/planning/sellers"
+        assert api(board)["available_weeks"] == []
+        api(run + "/planning/sellers", expected=422)
+        step(market, "2018-06-04")
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first_page, retry = pool.map(lambda _: api(board), range(2))
+        assert first_page == retry and first_page["total"] == len(companies)
+        assert first_page["week_start"] == "2018-06-04" and not first_page["closed"]
+        for order in ["increase", "decrease"]:
+            page = api(board + "?sort=" + order)
+            following = api(board + "?sort=" + order + "&offset=25")
+            rows = page["rows"] + following["rows"]
+            changes = [row["expected_change"] for row in rows]
+            assert changes == sorted(changes, reverse=order == "increase")
+            assert len({row["seller_id"] for row in rows}) == 50
+            assert all(row["actual"] is None for row in rows)
+            assert changes[0] > 0 if order == "increase" else changes[0] < 0
+            leader = rows[0]
+            assert api(board + "?seller_id=" + leader["seller_id"])["rows"] == [leader]
+        for seller, source, expected in [(regular, raw, first), (other, other_raw, old_week)]:
+            filtered = api(board + "?seller_id=" + seller)
+            row, = filtered["rows"]
+            assert filtered["total"] == 1 and row["method"] == expected["method"]
+            assert row["previous_orders"] == source.get(datetime(2018, 5, 28).date(), 0)
+            assert row["forecast"] == expected["forecast"]
+            assert row["expected_change"] == row["forecast"] - row["previous_orders"]
+        api(board + "?week_start=2018-06-11", expected=422)
+        api(board + "?week_start=2018-06-05", expected=422)
+        step(market, "2018-06-10")
+        assert api(board)["rows"] == first_page["rows"]
+        step(market, "2018-06-11")
+        assert api(board)["available_weeks"] == ["2018-06-04", "2018-06-11"]
+        closed_board = api(board + "?week_start=2018-06-04&seller_id=" + regular)
+        row, = closed_board["rows"]
+        assert closed_board["closed"] and row["actual"] == raw.get(datetime(2018, 6, 4).date(), 0)
+        assert row["forecast"] == first["forecast"]
+        assert api(board + "?seller_id=" + regular)["rows"][0]["previous_orders"] == row["actual"]
+        print(f"Verified {len(companies)} sellers, both sort orders, pagination, optional filter and historical forecasts.")
         print("Verified issuance, close-time actuals and signed differences, all 12 forecasts, concurrent retries, company fallback and legacy runs.")
     finally:
         with engine.begin() as conn:

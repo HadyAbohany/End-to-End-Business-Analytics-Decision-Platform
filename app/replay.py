@@ -8,7 +8,9 @@ from pydantic import BaseModel, NaiveDatetime
 from sqlalchemy import text
 
 from .database import engine
-from .model import FEATURES, SHIPPING_MODEL_PATH, predict
+from .model import FEATURES, SHIPPING_MODEL_PATH
+from .cx_scoring import score_deliveries
+from .model_client import shipping_risk
 from .planning import issue_weeks, pinned_policy, planning_policy
 from .shipping_release import FEATURES as SHIPPING_FEATURES
 from .state import START, LAST_PURCHASE, END, get_run, check_snapshot
@@ -24,7 +26,21 @@ class Advance(BaseModel):
     until: NaiveDatetime
 
 
-@router.post("/runs", status_code=201)
+class RunClock(BaseModel):
+    run_id: UUID
+    clock: NaiveDatetime
+
+
+class CreatedRun(RunClock):
+    seller_id: str | None
+    model_version: str
+
+
+class AdvancedRun(RunClock):
+    new_predictions: int
+
+
+@router.post("/runs", status_code=201, response_model=CreatedRun)
 def start_run(request: NewRun | None = None):
     company = request.seller_id if request else None
     if not SHIPPING_MODEL_PATH.is_file():
@@ -43,7 +59,7 @@ def start_run(request: NewRun | None = None):
     return {"run_id": run_id, "clock": START, "seller_id": company, "model_version": model["version"]}
 
 
-@router.post("/runs/{run_id}/advance")
+@router.post("/runs/{run_id}/advance", response_model=AdvancedRun)
 def advance(run_id: UUID, request: Advance):
     until = request.until
     with engine.begin() as conn:
@@ -64,11 +80,13 @@ def advance(run_id: UUID, request: Advance):
             count = len(orders)
             if count:
                 records = orders[["order_id", "purchased_at"]].assign(
-                    id=run_id, probability=predict(run["model"], orders))
+                    id=run_id, probability=shipping_risk(run["model"], orders))
                 conn.execute(text("""
                     INSERT INTO replay.predictions (run_id, order_id, purchased_at, probability)
                     VALUES (:id, :order_id, :purchased_at, :probability)
                 """), records.to_dict("records"))
+        if run["cx_version"] and until > run["clock"]:
+            score_deliveries(conn, run_id, run["seller_id"], run["cx_version"], run["clock"], until)
         policy = pinned_policy(conn, run_id, run)
         issue_weeks(conn, run_id, run["seller_id"], policy, run["clock"], until)
         conn.execute(text("UPDATE replay.runs SET clock=:clock WHERE run_id=:id"),

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#081615">
+  <title>Customer Service | Olist</title>
+  <link rel="stylesheet" href="/assets/shipping.css">
+  <script defer src="/assets/workspace.js"></script>
+  <script defer src="/assets/company-run.js"></script>
+  <script defer src="/assets/charts.js"></script>
+  <script defer src="/assets/shipping.js"></script>
+  <script defer src="/assets/operations.js"></script>
+</head>
+<body data-screen="customer-service">
+  <a class="skip" href="#main">Skip to content</a>
+  <header id="workspace-header"></header>
+  <main id="main" tabindex="-1">
+    <div class="heading"><div><h1>Customer Service</h1><p>Prioritize follow-up for delivered orders awaiting a customer review.</p></div><div class="stamp"><small>Simulation date</small><strong id="clock">—</strong></div></div>
+
+    <nav class="subnav" aria-label="Customer Service views"><button data-view="queue" aria-pressed="true">Work queue</button><button data-view="insights" aria-pressed="false">Insights</button></nav>
+    <div class="controls" id="queue-controls"><label>Seller filter<select id="company" disabled><option value="">All sellers</option></select></label><button id="advance" disabled>Advance one day</button><button id="start" hidden>Reload workspace</button></div><p role="status" id="message" aria-live="polite"></p>
+    <section class="panel" id="view-queue"><div class="panel-heading"><div><h2>Follow-up queue</h2><p>Open cases are ranked by waiting-adjusted risk of a 1–2 star review.</p></div>
+    <label>Rows per page<select id="size"><option>10</option><option>25</option><option>50</option></select></label></div>
+    <div id="coverage" class="week-stats" hidden><div><small>Orders scored</small><strong id="scored"></strong></div><div><small>Reviews received</small><strong id="answered"></strong></div><div><small>Response rate</small><strong id="response-rate"></strong></div></div><nav class="tabs" aria-label="Queue status"><button data-tab="new" aria-pressed="true">To review <b id="n-new">—</b></button><button data-tab="following" aria-pressed="false">Following <b id="n-following">—</b></button><button data-tab="history" aria-pressed="false">History <b id="n-history">—</b></button></nav><div class="table-wrap" tabindex="0" aria-label="Orders"><table><thead><tr><th>Rank</th><th>Order</th><th>Delivered</th><th>Low-review risk</th><th>Status</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <p id="empty" class="empty">Loading orders…</p><footer><span id="page"></span><div><button id="prev" disabled>Previous</button><button id="next" disabled>Next</button></div></footer></section>
+    <section id="view-insights" hidden><div class="grid"><div class="panel"><h2>Time awaiting a review</h2><p>Open and following cases at the simulation date.</p><div id="age-bars"></div></div><div class="panel"><h2>First review scores</h2><p>Reviews received by the simulation date.</p><div id="star-bars"></div></div></div></section>
+  </main>
+  <dialog id="detail" aria-labelledby="detail-title"><form method="dialog"><button class="dismiss" aria-label="Close details">×</button></form>
+    <div class="crumb">Customer Service / Order details</div><h2 id="detail-title">Order follow-up</h2><code id="order-id"></code>
+    <dl id="facts"></dl><label>Team note<textarea id="note" maxlength="2000" rows="3" placeholder="Add a team note…"></textarea></label>
+    <div class="actions"><button id="follow" class="primary">Save follow-up</button><button id="close-case">Close case</button></div><p role="status" id="detail-error"></p></dialog>
+</body>
+</html>
