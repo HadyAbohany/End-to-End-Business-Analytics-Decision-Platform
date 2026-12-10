@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#081615">
+  <title>Customer Retention · Olist</title>
+  <link rel="stylesheet" href="/assets/shipping.css">
+  <link rel="stylesheet" href="/assets/customer-retention.css">
+  <script defer src="/assets/workspace.js"></script>
+  <script defer src="/assets/company-run.js"></script>
+  <script defer src="/assets/customer-retention.js"></script>
+</head>
+<body data-screen="customer-retention">
+  <a class="skip" href="#main">Skip to content</a>
+  <header id="workspace-header"></header>
+  <main id="main" tabindex="-1">
+    <div class="report-title">
+      <div><h1>Customer Retention</h1><p>Track when first-time customers return for a second order.</p></div>
+      <div class="period">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/>
+        </svg>First purchase · Jan – Dec 2017
+      </div>
+    </div>
+    <p id="message" role="status">Loading first-purchase cohorts…</p>
+    <button id="retry" type="button" hidden>Retry report</button>
+    <div id="report" hidden>
+      <div id="metrics" class="metric-strip" aria-live="polite"></div>
+      <div class="report-grid">
+        <section class="report-panel">
+          <div class="toprow">
+            <h2>Repeat purchase curve</h2>
+            <select id="cohort" aria-label="First purchase cohort"><option value="all">All 2017 cohorts</option></select>
+          </div>
+          <p>Share of customers who placed a second order by each day.</p>
+          <div class="plotwrap"><svg id="curve" role="img" viewBox="0 0 770 216" aria-label="Cumulative repeat purchase rate from day zero to day 180"></svg></div>
+        </section>
+        <section class="report-panel profile">
+          <h2>Time to second order</h2><p id="distnote"></p><div class="bins" id="bins"></div>
+          <div class="median">Median time between orders<b id="median"></b></div>
+        </section>
+      </div>
+      <section class="report-panel tablepanel">
+        <div class="cap">
+          <div><h2>First-purchase cohorts</h2><p>Choose a month to explore its return pattern. Every cohort has 180 days of follow-up.</p></div>
+          <small class="key endtag">Lower<span class="sw"></span>Higher repeat rate</small>
+        </div>
+        <div class="wrap">
+          <table class="cohorts" aria-label="Customer retention by first purchase month">
+            <thead><tr><th>First purchase</th><th>Customers</th><th>Repeat buyers · 180d</th><th>By day 30</th><th>By day 90</th><th>By day 180</th><th>Median days to return</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <footer>Source: Olist Brazilian E-Commerce · Customers linked by customer_unique_id. First and second purchases are distinct delivered orders, timed from purchase to purchase. Same-day orders are included.</footer>
+    </div>
+  </main>
+</body>
+</html>

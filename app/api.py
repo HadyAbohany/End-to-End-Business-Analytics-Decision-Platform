@@ -8,7 +8,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.staticfiles import StaticFiles
 
 from . import analytics, cases, customer_service, dashboard, identity, planning, planning_board, replay, review_capacity, shipping
-from .access import Access, admin_scope, session_scope, verify_write, workspace_scope
+from .access import Access, DEMO_EMPLOYEES, DEPARTMENT_PAGES, admin_scope, employee_demo_workspace, local_demo_available, session_scope, verify_write, workspace_scope
 
 app = FastAPI(title="Olist decision platform", version="1")
 WEB = Path(__file__).parent / "web"
@@ -43,7 +43,8 @@ app.mount("/assets", Assets(directory=WEB), name="assets")
 
 PAGES = {"/":"home.html","/shipping":"index.html","/planning":"planning.html",
          "/customer-service":"customer-service.html","/executive":"executive.html","/models":"models.html",
-         "/members":"members.html","/workspaces":"workspaces.html"}
+         "/product-intelligence":"product-intelligence.html", "/customer-retention":"customer-retention.html",
+         "/payments-installments":"payments-installments.html", "/seller-scorecards":"seller-scorecards.html", "/market-explorer":"market-explorer.html", "/members":"members.html","/workspaces":"workspaces.html"}
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -61,11 +62,13 @@ def workspace_page(request: Request, access: Access = Depends(session_scope)):
         return RedirectResponse("/workspaces",303)
     if path=="/members":
         admin_scope(request,access)
-    team = {"/shipping":"shipping","/customer-service":"cx","/planning":"planning"}.get(path)
-    if team and not access.allows_team(team):
-        raise HTTPException(403,"This department is outside your role.")
+    department_page = DEPARTMENT_PAGES.get(access.department)
+    if department_page and path == "/":
+        return RedirectResponse(department_page, 303)
+    if department_page and path not in (department_page, "/workspaces"):
+        raise HTTPException(403, "This page is outside your department.")
     info = {"workspace":access.workspace_id or "", "role":access.role or "", "department":access.department or "",
-            "workspace-name":access.workspace_name or ""}
+            "workspace-name":access.workspace_name or "", "department-page":department_page or ""}
     attrs = " ".join(f'data-{k}="{html.escape(str(v),quote=True)}"' for k,v in info.items())
     return HTMLResponse((WEB/PAGES[path]).read_text().replace("<body ",f"<body {attrs} ",1))
 
@@ -77,5 +80,11 @@ for route in PAGES:
 @app.get("/sign-in",include_in_schema=False)
 @app.get("/accept-invitation",include_in_schema=False)
 @app.get("/access-denied",include_in_schema=False)
-def account_page():
+def account_page(request: Request):
+    if (request.url.path == "/sign-in" and request.query_params.get("mode") != "account"
+            and local_demo_available(request)):
+        aliases = sorted(DEMO_EMPLOYEES) if employee_demo_workspace(request) else []
+        options = "".join(f'<option value="{email}"></option>' for email in ["admin@olist.example", *aliases])
+        page = (WEB/"account.html").read_text().replace("<body ", '<body data-local-demo="1" ', 1)
+        return HTMLResponse(page.replace("</form>", f'<datalist id="demo-emails">{options}</datalist></form>', 1))
     return FileResponse(WEB/"account.html")

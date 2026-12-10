@@ -9,7 +9,7 @@
     const value=new URLSearchParams(location.search).get("next");
     if(!value)return "/";
     const url=new URL(value,location.origin);
-    return url.origin===location.origin && ["/","/planning","/shipping","/models","/executive","/members","/customer-service"].includes(url.pathname)
+    return url.origin===location.origin && ["/","/product-intelligence","/customer-retention","/payments-installments","/seller-scorecards","/market-explorer","/planning","/shipping","/models","/executive","/members","/customer-service"].includes(url.pathname)
       ? url.pathname+url.search+url.hash : "/";
   }
   async function run(button,action){
@@ -46,7 +46,7 @@
       id("spaces").append(card);
     }
     if(!data.workspaces.length)id("spaces").textContent="You have no active membership. Ask an administrator for an invitation.";
-    const form=id("create-space");form.hidden=document.body.dataset.role!=="admin";
+    const form=id("create-space");form.hidden=data.employee_demo || document.body.dataset.role!=="admin";
     form.onsubmit=event=>{event.preventDefault();run(form.querySelector("button"),async()=>{
       const w=await api("/access/workspaces","POST",{name:form.elements.name.value.trim()});
       await api("/access/workspaces/"+w.id+"/select","POST");location.replace("/members");

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#081615">
+  <title>Market Explorer · Olist</title>
+  <link rel="stylesheet" href="/assets/shipping.css">
+  <link rel="stylesheet" href="/assets/market-explorer.css">
+  <script defer src="/assets/workspace.js"></script>
+  <script defer src="/assets/company-run.js"></script>
+  <script defer src="/assets/freight.js"></script>
+  <script defer src="/assets/market-explorer.js"></script>
+</head>
+<body data-screen="market-explorer">
+  <a class="skip" href="#main">Skip to content</a>
+  <header id="workspace-header"></header>
+  <main id="main" tabindex="-1">
+    <div class="head">
+      <div><h1 id="market-title">Market Explorer</h1><p id="market-description">Explore where customers buy and which states supply their orders.</p></div>
+      <div class="market-controls">
+        <div><label for="category">Product category</label><select id="category" disabled></select></div>
+        <div class="range"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/>
+        </svg>Jan – Dec 2017</div>
+      </div>
+    </div>
+    <p id="message" role="status">Loading market data…</p>
+    <button id="retry" type="button" hidden>Retry report</button>
+    <div id="market-tabs" class="subnav" role="tablist" aria-label="Market Explorer" hidden>
+      <button id="tab-geography" role="tab" aria-selected="true" aria-controls="report">Geography</button>
+      <button id="tab-freight" role="tab" aria-selected="false" aria-controls="freight-panel" tabindex="-1">Freight</button>
+    </div>
+    <div id="report" role="tabpanel" aria-labelledby="tab-geography" hidden>
+      <section class="kpis" id="kpis" aria-label="Category metrics" aria-live="polite"></section>
+      <div class="maps" id="maps"></div>
+      <div class="bottom">
+        <section class="market-panel">
+          <h2>Top interstate routes</h2><p>Five busiest seller-to-buyer routes in this selection.</p>
+          <table class="table">
+            <thead><tr><th scope="col">Seller → buyer</th><th class="barcol" aria-label="Relative volume"></th>
+              <th scope="col">Orders</th><th scope="col">Share of interstate orders</th></tr></thead>
+            <tbody id="routes"></tbody>
+          </table>
+        </section>
+        <section class="market-panel detail">
+          <div class="line"><h2>State comparison</h2><select id="state" aria-label="State to compare"></select></div>
+          <p>Select a state on either map to compare its two roles.</p>
+          <div aria-live="polite"><h3 id="stateName"></h3><div class="statefig" id="statefig"></div></div>
+        </section>
+      </div>
+      <footer>Source: Olist Brazilian E-Commerce · Delivered orders purchased in 2017. An interstate order has at least one seller of the selected items outside the buyer’s state. Seller states and routes can overlap on multi-seller orders.</footer>
+    </div>
+    <div id="freight-panel" role="tabpanel" aria-labelledby="tab-freight" hidden>
+      <p id="freight-status" role="status"></p>
+      <button type="button" id="freight-retry" hidden>Retry freight report</button>
+      <div id="freight-content" hidden>
+        <section class="kpis" id="freight-kpis" aria-label="Freight metrics" aria-live="polite"></section>
+        <div class="freight-grid">
+          <section class="market-panel">
+            <div class="freight-chart-head"><div><h2>Monthly freight trend</h2><p>By purchase month and seller-to-buyer geography.</p></div>
+              <div class="freight-segment" role="group" aria-label="Trend metric">
+                <button data-metric="average" aria-pressed="true">Avg. freight</button>
+                <button data-metric="share" aria-pressed="false">% of value</button>
+              </div>
+            </div>
+            <div class="freight-legend"><span>Same-state</span><span>Interstate</span></div>
+            <div class="freight-plot"><svg id="freight-chart" role="group" aria-label="Monthly freight by shipment geography"></svg>
+              <div id="freight-tip" hidden></div></div>
+          </section>
+          <section class="market-panel"><h2>Same-state vs. interstate</h2><p>Full-period averages for the selected category.</p>
+            <div id="freight-bars"></div><p id="freight-insight"></p>
+          </section>
+        </div>
+        <section class="market-panel freight-details"><h2>Freight breakdown</h2><p>Order counts and amounts behind the comparison.</p>
+          <div class="freight-table"><table><thead><tr><th>Shipment geography</th><th>Orders</th><th>Product value</th>
+            <th>Total freight</th><th>Avg. freight / order</th><th>Freight / product value</th></tr></thead>
+            <tbody id="freight-rows"></tbody></table></div>
+        </section>
+        <footer>Source: Olist Brazilian E-Commerce · Delivered orders purchased in 2017 · Amounts in Brazilian reais (BRL).
+          <details><summary>How freight is calculated</summary>Freight is the shipping amount recorded on the selected order items. Average freight is total freight divided by distinct orders. Freight as a share of product value is total freight divided by the sum of item prices, excluding freight. An order is interstate when any selected item comes from a seller outside the buyer’s state. Each order appears in exactly one group per selection. Missing averages appear as gaps or dashes.</details>
+        </footer>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

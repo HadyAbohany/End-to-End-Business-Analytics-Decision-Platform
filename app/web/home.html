@@ -15,11 +15,14 @@
   <a class="skip" href="#main">Skip to content</a>
   <header id="workspace-header"></header>
   <main id="main" tabindex="-1">
-    <div class="heading"><div><h1>Overview</h1><p>Review marketplace performance or continue work in a department.</p></div></div>
+    <div class="heading"><div><h1>Overview</h1></div></div>
 
-    <section class="hero panel"><div><h2>Executive Dashboard</h2><p>Explore order trends, item sales and delivery performance by product category and customer state.</p><a class="cta primary" href="/executive">Open executive dashboard →</a></div>
+    <section class="hero panel"><div><h2>Executive Dashboard</h2><p>Track weekly orders, merchandise value and delivery performance across Brazil.</p><a class="cta primary" href="/executive">Open executive dashboard →</a></div>
     <div class="preview"><h3>Orders placed</h3><small id="preview-range"></small><div class="chart" id="preview"></div></div></section>
-    <div class="section-title"><h2>Department workspaces</h2></div><div class="directory"><article class="dept-card"><span class="dept-icon" data-icon="shipping"></span><h3>Shipping</h3>
+    <details class="report-library"><summary>Explore analytical reports</summary>
+      <nav aria-label="Analytical reports" id="report-directory"></nav>
+    </details>
+    <div class="section-title"><h2>Operations</h2></div><div class="directory"><article class="dept-card"><span class="dept-icon" data-icon="shipping"></span><h3>Shipping</h3>
       <strong class="big-number" id="shipping-value">—</strong><b>Orders to review</b><p>Prioritize open orders by delivery-delay risk.</p><small id="shipping-date">Loading workspace…</small>
       <a class="card-link" href="/shipping">Open shipping queue<span aria-hidden="true">→</span></a></article>
 <article class="dept-card"><span class="dept-icon" data-icon="planning"></span><h3>Weekly Planning</h3>

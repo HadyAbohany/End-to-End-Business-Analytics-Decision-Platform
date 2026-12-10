@@ -15,6 +15,9 @@ SERVICES = {"SHIPPING": ("app.inference.shipping", 8001),
 def main():
     gateway_env = {**os.environ, **{f"OLIST_{name}_URL": f"http://127.0.0.1:{port}"
                                    for name, (_, port) in SERVICES.items()}}
+    pinned_workspace = ROOT / ".local-access" / "employee-demo-workspace"
+    if gateway_env.get("OLIST_LOCAL_DEMO") == "1" and pinned_workspace.is_file():
+        gateway_env.setdefault("OLIST_DEMO_WORKSPACE_ID", pinned_workspace.read_text().strip())
     children = []
     try:
         for module, port in [*SERVICES.values(), ("app.api", 8000)]:

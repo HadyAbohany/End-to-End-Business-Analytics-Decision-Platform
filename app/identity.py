@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import text
 
-from .access import Access, COOKIE, admin_scope, digest, new_session, session_scope
+from .access import DEMO_EMPLOYEES, Access, COOKIE, employee_demo_workspace, local_demo_available, admin_scope, digest, landing_page, new_session, session_scope
 from .database import engine
 
 router = APIRouter(prefix="/access", tags=["Workspace access"])
@@ -96,11 +96,13 @@ def login(data: Credentials, request: Request, response: Response):
         valid = check_password(user["password_hash"] if user else dummy_hash, data.password)
         if not valid or not user:
             raise HTTPException(401, "Email or password is incorrect.")
-        spaces = conn.scalars(text("SELECT workspace_id FROM identity.memberships WHERE user_id=:id LIMIT 2"),
-                              {"id":user["id"]}).all()
-        active = spaces[0] if len(spaces)==1 else None
+        spaces = conn.execute(text("SELECT workspace_id,role,department FROM identity.memberships WHERE user_id=:id LIMIT 2"),
+                              {"id":user["id"]}).mappings().all()
+        member = spaces[0] if len(spaces)==1 else None
+        active = member["workspace_id"] if member else None
         new_session(conn, request, response, user["id"], active)
-        return {"choose_workspace":active is None}
+        return {"choose_workspace":active is None,
+                "home":landing_page(member["role"], member["department"]) if member else "/workspaces"}
 
 
 @router.post("/logout", status_code=204)
@@ -117,13 +119,15 @@ def me(access: Access = Depends(session_scope)):
         spaces = conn.execute(text("""
             SELECT w.id,w.name,m.role,m.department FROM identity.memberships m
             JOIN identity.workspaces w ON w.id=m.workspace_id
-            WHERE m.user_id=:id ORDER BY lower(w.name),w.id
-        """), {"id":access.user_id}).mappings().all()
-    return {"email":access.email,"workspace_id":access.workspace_id,"workspaces":spaces}
+            WHERE m.user_id=:id AND (CAST(:pinned AS uuid) IS NULL OR w.id=:pinned) ORDER BY lower(w.name),w.id
+        """), {"id":access.user_id, "pinned":access.workspace_id if access.employee_demo else None}).mappings().all()
+    return {"email":access.email,"workspace_id":access.workspace_id,"workspaces":spaces,"employee_demo":access.employee_demo}
 
 
 @router.post("/workspaces/{workspace_id}/select")
 def select_workspace(workspace_id: UUID, request: Request, access: Access = Depends(session_scope)):
+    if access.employee_demo and workspace_id != access.workspace_id:
+        raise HTTPException(403, "This session is limited to the demo workspace.")
     with engine.begin() as conn:
         updated = conn.execute(text("""
             UPDATE identity.sessions s SET workspace_id=:ws WHERE s.digest=:token
@@ -138,8 +142,44 @@ def create_space(conn, name):
     return conn.scalar(text("INSERT INTO identity.workspaces(name) VALUES (:name) RETURNING id"), {"name":name.strip()})
 
 
+@router.post("/local-demo", include_in_schema=False)
+def enter_local_demo(request: Request, response: Response, data: Email | None = None):
+    if not local_demo_available(request):
+        raise HTTPException(404, "Demo unavailable.")
+    alias = data.email if data else "admin@olist.example"
+    if alias != "admin@olist.example":
+        workspace = employee_demo_workspace(request)
+        expected = DEMO_EMPLOYEES.get(alias)
+        if not workspace or not expected:
+            raise HTTPException(403, "This demo account is unavailable.")
+        throttle(request, "local-demo:" + alias)
+        with engine.begin() as conn:
+            member = conn.execute(text("""
+                SELECT u.id, m.role, m.department FROM identity.users u
+                JOIN identity.memberships m ON m.user_id=u.id
+                WHERE u.email=:email AND m.workspace_id=:ws FOR SHARE OF m
+            """), {"email":alias, "ws":workspace}).mappings().first()
+            if not member or (member["role"], member["department"]) != expected:
+                raise HTTPException(403, "This demo account is unavailable.")
+            new_session(conn, request, response, member["id"], workspace, employee_demo=True)
+        return {"choose_workspace":False, "home":landing_page(*expected), "department":expected[1]}
+    throttle(request, "local-demo")
+    with engine.begin() as conn:
+        email = f"guest-{secrets.token_hex(12)}@demo.invalid"
+        user = conn.scalar(text("""INSERT INTO identity.users(email,password_hash)
+                                   VALUES (:email,:hash) RETURNING id"""),
+                           {"email":email, "hash":dummy_hash})
+        workspace = create_space(conn, "Olist Demo")
+        conn.execute(text("INSERT INTO identity.memberships VALUES (:workspace,:user,'admin',NULL)"),
+                     {"workspace":workspace, "user":user})
+        new_session(conn, request, response, user, workspace)
+    return {"choose_workspace":False}
+
+
 @router.post("/workspaces", status_code=201)
 def create_workspace(data: WorkspaceName, access: Access = Depends(admin_scope)):
+    if access.employee_demo:
+        raise HTTPException(403, "This session is limited to the demo workspace.")
     with engine.begin() as conn:
         ws = create_space(conn,data.name)
         conn.execute(text("INSERT INTO identity.memberships VALUES (:ws,:user,'admin',NULL)"),

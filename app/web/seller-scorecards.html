@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#081615">
+  <title>Seller Scorecards · Olist</title>
+  <link rel="stylesheet" href="/assets/shipping.css">
+  <link rel="stylesheet" href="/assets/seller-scorecards.css">
+  <script defer src="/assets/workspace.js"></script>
+  <script defer src="/assets/company-run.js"></script>
+  <script defer src="/assets/seller-scorecards.js"></script>
+</head>
+<body data-screen="seller-scorecards">
+  <a class="skip" href="#main">Skip to content</a>
+  <header id="workspace-header"></header>
+  <main id="main" tabindex="-1">
+    <div class="head">
+      <div><h1>Seller Scorecards</h1><p>Compare a seller’s sales, delivery reliability and customer ratings with category peers.</p></div>
+      <div class="date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18"/>
+      </svg>Jan – Dec 2017</div>
+    </div>
+    <p id="message" role="status">Loading seller scorecards…</p>
+    <button type="button" id="retry" hidden>Retry report</button>
+    <div id="report" hidden>
+      <section class="report-panel profile" aria-label="Seller and benchmark">
+        <div class="pick"><small class="pick-label">Selected seller</small>
+          <details id="picker">
+            <summary aria-label="Choose seller"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M3 10l2-6h14l2 6M4 10v10h16V10M8 20v-6h5v6M3 10c0 3 4 3 5 0 1 3 5 3 6 0 1 3 6 3 7 0"/>
+            </svg><span id="seller"></span>⌄</summary>
+            <div class="picker"><input id="query" aria-label="Search sellers" placeholder="Search by seller ID, city or category"><div class="results" id="results"></div></div>
+          </details>
+        </div>
+        <div class="field"><small>Seller location</small><b id="location"></b></div>
+        <div class="field"><small>Primary category</small><b id="category"></b></div>
+        <div class="field"><small>Comparison group</small><b id="peers"></b></div>
+      </section>
+      <section class="score-metrics" id="metrics" aria-label="Seller metrics and benchmarks" aria-live="polite"></section>
+      <div class="report-grid">
+        <section class="report-panel">
+          <h2>Monthly item sales</h2><p>Merchandise value by purchase month, excluding freight.</p>
+          <div class="legends"><span><i class="sample"></i>Selected seller</span><span><i class="sample peer"></i>Category average</span></div>
+          <div class="plotwrap"><svg id="trend" viewBox="0 0 760 210" role="img" aria-label="Monthly sales comparison from January to December"></svg></div>
+        </section>
+        <section class="report-panel profileChart">
+          <h2>Customer ratings</h2><p id="reviewNote"></p><div class="reviews" id="reviews"></div>
+          <div class="delivery"><div><strong>Delivery outcomes</strong><small>Against the promised date</small></div><strong id="outcomes"></strong></div>
+        </section>
+      </div>
+      <footer>Source: Olist Brazilian E-Commerce · Delivered orders purchased in 2017. Primary category is the seller’s largest category by item sales. Category averages exclude the selected seller.
+        <details><summary>Metric definitions and order counts</summary><p>Sales include the seller’s items across all categories. On-time means the order arrived on or before its promised calendar date. Ratings use the first answered order review. Delivery and rating are order-level outcomes; each participating seller gets one observation. Each peer with eligible data carries equal weight. Peer order counts are distinct orders across those peers; the monthly sales average includes zero-sales months.</p></details>
+      </footer>
+    </div>
+  </main>
+</body>
+</html>

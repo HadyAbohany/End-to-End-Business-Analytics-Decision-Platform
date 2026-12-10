@@ -17,6 +17,8 @@ Open the invitation URL from the local file, inspect the workspace and email, th
 
 Returning users open **Sign in**. An account with multiple memberships chooses a workspace. The workspace menu exposes the switcher, sign-out and member administration where allowed. A workspace administrator can create another workspace, issue or revoke invitations, change a member's role or department, and remove access. The last administrator is protected.
 
+For the local employee demo, open [employee sign-in](http://127.0.0.1:8000/sign-in?mode=member). Start the loopback gateway with `OLIST_LOCAL_DEMO=1` and pin the UUID of **Olist Operations Demo** in `.local-access/employee-demo-workspace` or `OLIST_DEMO_WORKSPACE_ID`. The nine provisioned employee aliases accept any nonempty password on this form. Their sessions use the existing role and shared departmental boards in the pinned workspace. Member password sign-in remains available at `/sign-in?mode=account`. Employees and leads land on their assigned department and share that department’s board. Viewers land on the executive dashboard, analysts on Models and administrators on Overview. The workspace switcher remains available to all members. To onboard a colleague with an existing Gmail address, invite that address from **Members & invitations** and share the invitation link.
+
 For an operator-assisted password recovery, run the following on the database host after verifying the person's identity. The command reads the password interactively and invalidates their sessions.
 
 ```sh

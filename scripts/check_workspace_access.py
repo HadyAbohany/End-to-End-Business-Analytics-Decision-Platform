@@ -2,7 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from sqlalchemy import text
 
-from access_test_client import Client, Fixture, engine
+from access_test_client import BASE, Client, Fixture, engine
 
 
 def check():
@@ -12,6 +12,12 @@ def check():
         other,_,second=fixture.owner("Beta")
         anon=Client()
         anon.api("/analytics/executive",expected=401)
+        anon.api("/analytics/product-intelligence",expected=401)
+        anon.api("/analytics/customer-retention",expected=401)
+        anon.api("/analytics/payments-installments",expected=401)
+        anon.api("/analytics/seller-scorecards",expected=401)
+        anon.api("/analytics/market-explorer",expected=401)
+        owner.api("/analytics/market-explorer",expected=409,headers={"X-Olist-Workspace":str(second)})
         anon.api("/runs","POST",expected=401)
         other.api(f"/access/workspaces/{first}/select","POST",expected=403)
         anon.api("/assets/members.html",expected=404)
@@ -49,6 +55,19 @@ def check():
         viewer.api("/access/invitations/accept","POST",{"token":token,"password":fixture.password})
         viewer.api("/workspace/boards/shipping","POST",expected=403)
         viewer.api("/workspace/boards/cx","POST")
+        viewer.api("/analytics/executive",expected=403)
+        viewer.api("/analytics/product-intelligence",expected=403)
+        viewer.api("/analytics/customer-retention",expected=403)
+        viewer.api("/analytics/payments-installments",expected=403)
+        viewer.api("/analytics/seller-scorecards",expected=403)
+        viewer.api("/analytics/market-explorer",expected=403)
+        viewer.api("/analytics/shipping-performance",expected=403)
+        viewer.api("/planning/companies",expected=403)
+        for page in ("/executive", "/product-intelligence", "/customer-retention", "/payments-installments", "/seller-scorecards", "/market-explorer", "/models", "/shipping", "/planning", "/members"):
+            with viewer.opener.open(BASE+page) as result:
+                assert result.geturl().endswith("/access-denied"), page
+        with viewer.opener.open(BASE+"/") as result:
+            assert result.geturl().endswith("/customer-service")
         viewer.api(path,expected=404)
         viewer.api(f"/access/workspaces/{first}/select","POST")
         viewer.api("/access/logout","POST",expected=204)
