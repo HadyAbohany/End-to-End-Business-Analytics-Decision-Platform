@@ -1,6 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const api = companyRun.api;
 const isCustomerService = document.body.dataset.screen === "customer-service";
+const team = isCustomerService ? "cx" : "shipping";
 const department = isCustomerService ? "customer-service" : "shipping";
 const sellerLabels = new Map();
 const state = {
@@ -11,6 +12,7 @@ const state = {
   busy: false,
   selected: null,
   clock: null,
+  caseRevision: 0,
 };
 const date = (value) => (value ? value.replace("T", " ").slice(0, 10) : "—");
 const percent = (value) => (100 * value).toFixed(1) + "%";
@@ -164,10 +166,51 @@ $("detail").addEventListener("close", () => {
 });
 const noteDrafts = new Map();
 $("note").addEventListener("input", () => {
-  if (state.selected && !$("note").readOnly) noteDrafts.set(state.selected.order_id, $("note").value);
+  if (state.selected && !$("note").readOnly) noteDrafts.set(state.selected.order_id, {revision: state.caseRevision, note: $("note").value});
 });
+function drawActivity(history) {
+  $("history-empty").hidden = history.length > 0;
+  $("activity-list").replaceChildren();
+  for (const [index, event] of history.entries()) {
+    const before = history[index + 1];
+    const changes = [];
+    if (!event.actor_email) changes.push("Previously saved case");
+    else {
+      if (event.status !== before?.status) changes.push(event.status === "closed" ? "Case closed" : "Follow-up started");
+      if (event.assignee_id !== (before?.assignee_id ?? null)) {
+        changes.push(event.assignee_id ? "Assigned to " + event.assignee_email : "Assignment removed");
+      }
+      if (event.note !== (before?.note ?? "")) changes.push(event.note ? "Note updated" : "Note cleared");
+    }
+    const item = document.createElement("li");
+    const title = document.createElement("strong");
+    title.textContent = changes.join(" · ");
+    item.append(title);
+    if (event.actor_email) {
+      const byline = document.createElement("small");
+      const time = new Date(event.recorded_at).toLocaleString("en-GB", {timeZone: "UTC", hour12: false});
+      byline.textContent = event.actor_email + " · " + time + " UTC";
+      item.append(byline);
+    }
+    const replay = document.createElement("small");
+    replay.textContent = "Simulation · " + event.replay_at.replace("T", " ");
+    item.append(replay);
+    if (event.note && event.note !== before?.note) {
+      const note = document.createElement("p");
+      note.textContent = event.note;
+      item.append(note);
+    }
+    $("activity-list").append(item);
+  }
+}
 async function details(order) {
-  const timeline = isCustomerService ? null : await api("/runs/"+state.run+"/orders/"+order.order_id);
+  const runPath = "/runs/" + state.run;
+  const [record, timeline] = await Promise.all([
+    api(runPath + "/cases/" + team + "/" + order.order_id),
+    isCustomerService ? null : api(runPath + "/orders/" + order.order_id),
+  ]);
+  const latest = record.activity[0];
+  state.caseRevision = latest?.revision || 0;
   state.selected = order;
   $("order-id").textContent = order.order_id;
   $("facts").replaceChildren();
@@ -185,8 +228,18 @@ async function details(order) {
   } else {
     shippingFacts(order,timeline);
   }
-  const done = order.section === "history" || !companyRun.canEdit();
-  $("note").value = (!done && noteDrafts.has(order.order_id)) ? noteDrafts.get(order.order_id) : (order.note || "");
+  const done = order.section === "history" || latest?.status === "closed" || !companyRun.canEdit();
+  const owner = $("assignee");
+  owner.replaceChildren(new Option("Unassigned", ""));
+  for (const member of record.assignees) owner.add(new Option(member.email, member.id));
+  if (latest?.assignee_id && !record.assignees.some(member => member.id === latest.assignee_id)) {
+    owner.add(new Option(latest.assignee_email, latest.assignee_id));
+  }
+  owner.value = latest?.assignee_id || "";
+  owner.disabled = done;
+  drawActivity(record.activity);
+  const draft = noteDrafts.get(order.order_id);
+  $("note").value = !done && draft?.revision === state.caseRevision ? draft.note : (latest?.note || "");
   $("note").readOnly = done;
   document.querySelector(".actions").hidden = done;
   if (!$("detail").open) {
@@ -215,10 +268,11 @@ function shippingFacts(order, result) {
   }
 }
 async function save(status) {
-  const team = isCustomerService ? "cx" : "shipping";
   await api("/runs/" + state.run + "/cases/" + team + "/" + state.selected.order_id, "PUT", {
     status,
     note: $("note").value,
+    assignee_id: $("assignee").value || null,
+    expected_revision: state.caseRevision,
   });
   noteDrafts.delete(state.selected.order_id);
   $("detail").close();

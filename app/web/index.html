@@ -27,8 +27,13 @@
 
   <dialog id="detail" aria-labelledby="detail-title"><form method="dialog"><button class="dismiss" aria-label="Close details">×</button></form>
     <div class="crumb">Shipping / Order details</div><h2 id="detail-title">Order follow-up</h2><code id="order-id"></code>
-    <div class="detail-risk"><small>Checkout delay risk</small><strong id="detail-risk"></strong></div><dl id="facts"></dl><h3>Order timeline</h3><ul id="events"></ul><label>Team note<textarea id="note" maxlength="2000" rows="3" placeholder="Add a team note…"></textarea></label>
-    <div class="actions"><button id="follow" class="primary">Save follow-up</button><button id="close-case">Close case</button></div><p role="status" id="detail-error"></p></dialog>
+    <div class="detail-risk"><small>Checkout delay risk</small><strong id="detail-risk"></strong></div><dl id="facts"></dl><h3>Order timeline</h3><ul id="events"></ul>
+    <label class="case-owner">Assigned to<select id="assignee"></select></label>
+    <label>Team note<textarea id="note" maxlength="2000" rows="3" placeholder="Add a team note…"></textarea></label>
+    <div class="actions"><button id="follow" class="primary">Save follow-up</button><button id="close-case">Close case</button></div><p role="status" id="detail-error"></p>
+    <section class="case-history" aria-labelledby="history-heading"><h3 id="history-heading">Activity history</h3>
+      <p id="history-empty">No follow-up activity yet.</p><ol id="activity-list"></ol>
+    </section></dialog>
     </div>
     <section id="view-capacity" hidden><div class="controls"><label>Daily review budget<select id="budget"><option>10</option><option selected>20</option><option>50</option></select></label><label>Review strategy<select id="strategy"><option value="risk">Highest checkout risk</option><option value="fifo">Oldest open order</option></select></label></div>
     <div class="panel"><h2>Daily shortlist</h2><p id="capacity-date"></p><div class="table-wrap" id="shortlist"></div></div>

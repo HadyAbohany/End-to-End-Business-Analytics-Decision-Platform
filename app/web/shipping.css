@@ -257,3 +257,14 @@ body[data-screen] { --rail:64px; --drawer:278px; padding-left:var(--rail) }
 .report-category summary:hover,.report-category[open] summary { color:var(--ink) }
 .report-category a { margin-left:12px }
 @media(max-width:760px) { .report-category summary { min-height:44px } }
+.case-owner {margin:16px 0}
+.case-owner select {width:100%}
+.case-history {margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.case-history h3 {font-size:17px}
+.case-history ol {list-style:none;padding:0 0 0 10px;margin:12px 0 0 3px;border-left:1px solid var(--line)}
+.case-history li {position:relative;padding:0 0 14px 6px;overflow-wrap:anywhere}
+.case-history li::before {position:absolute;content:"";width:6px;height:6px;left:-14px;top:6px;background:var(--accent);border-radius:50%}
+.case-history li strong,.case-history li small {display:block}
+.case-history li strong {font-size:14px}
+.case-history li small {font-size:12px;margin-top:4px}
+.case-history li p {white-space:pre-wrap;margin-top:6px}

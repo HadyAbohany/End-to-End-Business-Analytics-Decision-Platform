@@ -53,3 +53,13 @@ Use the gateway over HTTPS outside loopback and set `OLIST_PUBLIC_ORIGIN` to its
 ```
 
 The access check creates temporary identities and workspaces, exercises the running gateway, and removes its fixtures. It checks shared and isolated boards, case permissions, department boundaries, invitations, membership changes, session invalidation and concurrent first access.
+
+## Order assignment and activity
+
+For an existing installation with workspace access configured, apply the case history migration and restart the gateway. New installations run it during database preparation.
+
+```sh
+psql -X -1 -v ON_ERROR_STOP=1 -h "$PWD/.postgres" -d olist_delay -f sql/012_case_activity.sql
+```
+
+Shipping and Customer Service order details show the assigned member and activity history for the current run. Team editors can assign a follow-up to an operator or lead in the same department, or to a workspace administrator. Viewers can read the current assignment and history. Saving a changed case records its author, UTC action time, replay time and new state in one transaction. Existing cases start with their last saved status and note. Their earlier changes, author and wall-clock time are unknown.
