@@ -1,46 +1,10 @@
-# منصة قرارات التجارة الإلكترونية · Olist
+# Olist E-Commerce Decision Platform
 
-المشروع الأساسي هو `DEPI project 2`. فيه Workspace Overview وExecutive Dashboard وثلاثة أقسام تشغيل، وتقارير للمنتجات والعملاء والمدفوعات والبائعين والمناطق وتكلفة الشحن، وصفحة لتقييم الموديلات. في **الشحن** يفتح الطلبات مرتبة حسب خطر التأخير ويسجّل المتابعة. في **التخطيط** يراجع توقع طلبات الأسبوع ويقارنه بالفعلي بعد الإغلاق. وفي [خدمة العملاء](http://127.0.0.1:8000/customer-service) يفتح الطلبات حسب احتمال التقييم السلبي ويسجّل المتابعة. للشحن وخدمة العملاء تشغيل عام مستقل لكل قسم، وفلتر بائع اختياري يحتفظ بساعة التشغيل وإجراءات الفريق. التخطيط يعرض توقع كل بائع في جدول واحد على نفس أسبوع المحاكاة.
+Olist combines marketplace analytics with three operational decisions. Shipping teams prioritize open orders by delivery-delay risk. Customer service teams follow up on delivered orders at risk of a low review. Planners compare each seller’s weekly order forecast with actual demand. The platform replays historical Brazilian e-commerce data so teams can evaluate these decisions against known outcomes.
 
-## أين تكمّل الشغل؟
+## Run locally
 
-| المطلوب | مكانه |
-|---|---|
-| مراجعة المنجَز واختيار المرحلة القادمة | [خطة المشروع وحالة التنفيذ](PROJECT_PLAN_AR.md) |
-| فهم الداتا أو إعادة تجربة | [فهرس النوت بوكس](notebooks/README.md) و[تدقيق المصدر](docs/planning/01_DATASET_AUDIT.md) |
-| ربط الفرونت بالموديلات | [عقود الخدمات الثلاث ودورة متابعة الطلب](docs/model-api.md) |
-| تتبّع قرار من الشاشة إلى القاعدة | [حدود الوحدات](docs/planning/06_SYSTEM_ARCHITECTURE.md)، [مسارات FastAPI](app/api.py)، [تجهيز الجداول](sql/prepare.py) |
-| الرجوع لشغل المشروع القديم | [legacy](legacy/) يحفظ دفاتر وخطط واستعلامات النسخة الأولى. |
-
-## ملفات المشروع
-
-| المجلد | المحتوى |
-|---|---|
-| [app](app/) | بوابة FastAPI، [الواجهة](app/web/)، و[خدمات التوقع](app/inference/). |
-| [sql](sql/) | تحميل ملفات Olist وتجهيز الجداول وترحيلات PostgreSQL. |
-| [models](models/) و[notebooks](notebooks/) | الإصدارات المستخدمة، ودفاتر التحليل والتدريب وتقييم النماذج. |
-| [scripts](scripts/) | تشغيل الخدمات وإدارة الوصول واختبارات التكامل. |
-| [docs](docs/) | [تفاصيل نماذج الأقسام](docs/department-models.md)، [تخطيط المنصة](docs/planning/) و[التصميم البترولي والليموني](docs/design/petrol-lime/). [بدائل التصميم](docs/design/black-blue/) محفوظة للمقارنة. |
-
-## أدلة تسليم DEPI
-
-| بند التسليم | الدليل المتاح |
-|---|---|
-| فهم المشكلة | [قرارات الشحن والتخطيط وخدمة العملاء](PROJECT_PLAN_AR.md) |
-| جمع البيانات | [تحميل اللقطة والتحقق من أعدادها وبصماتها](sql/prepare.py) |
-| تجهيز البيانات | [تجميع الطلبات وتعريف النتائج](sql/002_order_summary.sql) |
-| التحليل الاستكشافي والرسوم | [فحص الملفات التسعة والرسوم المحفوظة](notebooks/OLIST_EDA_VISUALIZATION.ipynb) |
-| النمذجة والتقييم | [تجربة الشحن والاختبار الزمني](notebooks/delivery_delay_lifecycle.ipynb) و[مقارنة توقعات الأسبوع](notebooks/weekly_order_planning.ipynb) |
-| النشر | التشغيل المحلي موضّح أدناه. اختبار نسخة مستضافة من جهاز ثانٍ ضمن المهمة 40. |
-| التواصل والعرض | [خطة العرض والتقرير](PROJECT_PLAN_AR.md). بروفة العرض والتسليم النهائي ضمن المهام 41–44. |
-
-## الدخول ومساحات العمل
-
-حساب مساحة العمل يبدأ بدعوة من المسؤول. افتح رابط الدعوة لإنشاء كلمة المرور، وبعدها استخدم **Sign in**. لتشغيل الديمو المحلي استخدم `OLIST_LOCAL_DEMO=1 python scripts/serve_models.py` وافتح [شاشة الدخول](http://127.0.0.1:8000/sign-in). تظهر حسابات الأدوار التسعة عند تجهيز مساحة الموظفين الموضّحة في دليل الوصول. كل مساحة ليها تشغيل مستقل لكل قسم، والأدمن يدير الأدوار والدعوات من **Members & invitations**. خطوات تجهيز أول مسؤول وترقية قاعدة موجودة واختبارات العزل في [دليل الوصول](docs/workspace-access.md).
-
-## التشغيل المحلي
-
-استخدم Python 3.11 أو أحدث وPostgreSQL 17 على macOS أو Linux. حط ملفات Olist التسعة في `data/raw/`، وافتح Terminal داخل المشروع. لو الملفات في مكان تاني، مرّر مسارها إلى `--data-dir`.
+Use Python 3.11 or later and PostgreSQL 17 on macOS or Linux. Place the nine Olist CSV files in `data/raw/` and run the following commands from the repository root. If your files are elsewhere, pass their directory to `sql/prepare.py` with `--data-dir`.
 
 ```sh
 python3 -m venv .venv
@@ -51,26 +15,67 @@ python sql/prepare.py
 python scripts/serve_models.py
 ```
 
-الأمر الأخير يشغّل البوابة على 8000 وخدمات الشحن وخدمة العملاء والتخطيط على 8001 و8002 و8003. أمثلة الريكوست والريسبونس وإعداد عنوان الفرونت في [دليل الربط](docs/model-api.md).
+Run database preparation on first setup and when the project schema changes. To resume an existing replay, start the database and services from the same checkout. The gateway listens on port 8000. The shipping, customer service and planning inference services listen on ports 8001, 8002 and 8003 respectively. Use `sh db.sh shell` to inspect the database through its local Unix socket and `sh db.sh stop` to stop PostgreSQL. [Service contracts and request examples](docs/model-api.md)
 
-خطوة التجهيز مطلوبة في أول تشغيل أو عند تحديث جداول المشروع. لاستكمال محاكاة موجودة، شغّل القاعدة والـAPI بنفس فولدر المشروع.
+### Sign in and choose a workspace
 
-الواجهة بالإنجليزي بثيم بترولي وليموني. في [Overview](http://127.0.0.1:8000/) هتلاقي أعداد الحالات الحالية ومداخل الأقسام. [Executive Dashboard](http://127.0.0.1:8000/executive) بيعرض الطلبات وقيمة البضاعة والالتزام بالتسليم حسب أسبوع الشراء وولاية العميل. [Model Performance](http://127.0.0.1:8000/models) بيعرض نتائج الاختبارات الزمنية.
+A workspace administrator shares an invitation link. Open it to set your password, then sign in. Administrators manage invitations and roles under **Members & invitations**. Each workspace keeps a separate replay for each department. [Sign in](http://127.0.0.1:8000/sign-in) · [First administrator, employee accounts and workspace isolation](docs/workspace-access.md)
 
-في الشحن، تبويب **Review capacity** بيقارن ترتيب الخطر بترتيب أقدم طلب مفتوح عند نفس عدد المراجعات اليومية. تبويب **Performance** بيجمع حسب يوم التسليم. في خدمة العملاء، **Insights** بيعرض أعمار الحالات والتقييمات المرصودة عند ساعة المحاكاة. في التخطيط اضغط على البائع لرؤية التوقع مقابل الفعلي، وبعد **Close forecast week** تظهر نتيجة الأسبوع. كل قسم بيستأنف ساعة المحاكاة الخاصة بيه.
+For a local demo, use `OLIST_LOCAL_DEMO=1 python scripts/serve_models.py` as the final startup command. Once the employee demo workspace is configured, the sign-in form offers nine role-based accounts. Each accepts any nonempty password in local demo mode.
 
-حدود الولايات في الخريطة مبسّطة من [Click That ’Hood](https://github.com/codeforgermany/click_that_hood/blob/main/public/data/brazil-states.geojson). ملفات التصميم المرجعية في [docs/design](docs/design/). نسخة GitHub من دفاتر النمذجة فيها الكود، ونتائج التقييم المجمعة في [مراجعة التدريب](docs/model-training-audit-ar.md). ملفات Olist الخام وقاعدة المحاكاة ومخرجات الطلبات التفصيلية متاحة محليًا.
+## Explore the platform
 
+The interface is in English and uses a petrol-green and lime theme.
 
-افتح [شاشة الشحن](http://127.0.0.1:8000/shipping)، هيظهر طابور **كل البائعين** تلقائيًا. القائمة تشمل الطلبات اللي ليها بائع مسجّل، وتقدر تختار بائع من الفلتر. أول زيارة بتعرض نتيجة أول أسبوع من المحاكاة عند بداية يوم 8 يونيو 2018. زر **تقديم يوم واحد** بيدخل طلبات جديدة ويظهر الأحداث اللي حصلت خلال اليوم. الشركة اللي مفيش ليها طلبات مفتوحة في الوقت ده هتظهر بقائمة فاضية. الرجوع لنفس المتصفح يستأنف تشغيل الشحن العام.
+| Workspace | What you can do |
+|---|---|
+| [Overview](http://127.0.0.1:8000/) | Review the last completed week, check department queues and open the executive dashboard for the same period. |
+| [Executive Dashboard](http://127.0.0.1:8000/executive) | Explore orders, item sales and on-time delivery by purchase week and customer state. Open reports on products, retention, payments, sellers, regions and freight. |
+| [Shipping](http://127.0.0.1:8000/shipping) | Review the queue across all sellers or filter by seller. **Review capacity** compares risk ranking with reviewing the oldest open orders first at the same daily capacity. **Performance** groups results by delivery date. |
+| [Customer Service](http://127.0.0.1:8000/customer-service) | Prioritize follow-ups and inspect case age and observed reviews at the department’s replay time in **Insights**. |
+| [Weekly Planning](http://127.0.0.1:8000/planning) | Select a seller to compare forecasts with order history. **Close forecast week** reveals the actual order count for that week. |
+| [Model Performance](http://127.0.0.1:8000/models) | Inspect time-based test results for each department’s model. |
 
-الموديل المدرّب مرفق في [ملف الإصدار](models/shipping_v2.json). القاعدة المحلية بتستقبل اتصالات عبر Unix socket في فولدر المشروع. استخدم `sh db.sh shell` لفحص الجداول و`sh db.sh stop` لإيقاف PostgreSQL.
+The shipping queue starts at the beginning of June 8, 2018, after the first replay week. It includes orders with a recorded seller. **Advance one day** adds purchases and reveals events from the next replay interval. A seller with no open orders has an empty queue. Seller filters preserve the department clock and team actions. Reopening the same workspace resumes its replay. [Shipping model release](models/shipping_v2.json)
 
-## داتا التدريب وتعريف التأخير
+## Repository guide
 
-وحدة التوقع هي **الطلب عند الشراء**. الطلب متأخر لو تاريخ تسليمه الفعلي جه بعد اليوم الموعود. التسليم في نفس اليوم بيتحسب في الموعد. الطلبات اللي نتيجة تسليمها مجهولة بتاخد درجة في المحاكاة، وتدخل التقييم لما تتوفر نتيجة صالحة.
+| Location | Contents |
+|---|---|
+| [app](app/) | The FastAPI gateway, [web interface](app/web/) and [inference services](app/inference/). |
+| [sql](sql/) | Olist ingestion, analytical tables and PostgreSQL migrations. |
+| [models](models/) and [notebooks](notebooks/README.md) | Model releases, exploratory analysis, training and evaluation. |
+| [scripts](scripts/) | Service startup, access administration and integration checks. |
+| [docs](docs/) | [Department models](docs/department-models.md), [architecture](docs/planning/06_SYSTEM_ARCHITECTURE.md), [planning documents](docs/planning/) and [design references](docs/design/). |
+| [legacy](legacy/) | Archived notebooks, planning records and SQL from the first implementation. |
 
-[سكربت التحميل](sql/prepare.py) بيحمّل الجداول التسعة في PostgreSQL. [استعلام خصائص الشحن](sql/006_shipping_features.sql) بيجهز صف لكل طلب في `m1.shipping_checkout`. جدول `m1.shipping_model_dataset` فيه الخصائص الـ13، نتيجة `is_late`، وعمود `split` للتدريب والتحقق والاختبار. رقم الطلب ووقت الشراء موجودين لتتبّع الصفوف. تقدر تشوف أعداد التقسيم كده من داخل القاعدة.
+The design archive contains the [petrol-green and lime mockups](docs/design/petrol-lime/) and the [black and blue alternative](docs/design/black-blue/). The map uses simplified Brazilian state boundaries from [Click That ’Hood](https://github.com/codeforgermany/click_that_hood/blob/main/public/data/brazil-states.geojson).
+
+## Analytics lifecycle
+
+| Stage | Evidence |
+|---|---|
+| Business understanding | The [project plan](PROJECT_PLAN_AR.md) defines the decisions, users and delivery milestones. |
+| Data collection | The [loader](sql/prepare.py) checks row counts and file hashes against the [source audit](docs/planning/01_DATASET_AUDIT.md). |
+| Data preparation | The [order summary](sql/002_order_summary.sql) aggregates items and defines delivery and review outcomes. |
+| Exploration and visualization | The [EDA notebook](notebooks/OLIST_EDA_VISUALIZATION.ipynb) analyzes all nine source files and generates the charts. |
+| Modeling and evaluation | The [shipping lifecycle](notebooks/delivery_delay_lifecycle.ipynb) and [weekly planning notebook](notebooks/weekly_order_planning.ipynb) document training and historical comparisons. The [training audit](docs/model-training-audit-ar.md) summarizes the results. |
+| Deployment | The local setup is documented above. The project plan tracks a hosted test from a second device as task 40. |
+| Communication | Tasks 41–44 in the project plan cover the report, presentation rehearsal and final handoff. |
+
+GitHub contains the notebook source. Raw CSVs, the replay database and order-level outputs are kept locally.
+
+## Shipping outcome and time splits
+
+The prediction unit is **one order at purchase time**. An order is late when its actual delivery date falls after the promised date. Delivery on the promised date counts as on time. The replay can score an order before its outcome is known. It enters evaluation once a valid outcome becomes available.
+
+| Split | Purchase dates | Delivery outcome known before |
+|---|---|---|
+| Training | January–December 2017 | January 1, 2018 |
+| Validation | January–March 2018 | June 1, 2018 |
+| Test | June 1–August 26, 2018, inclusive | October 30, 2018 |
+
+The loader imports all nine tables into PostgreSQL. The shipping feature query creates one row per order in `m1.shipping_checkout`. The `m1.shipping_model_dataset` table carries 13 features, the `is_late` label, the split, the order ID and the purchase timestamp. To inspect order and late-delivery counts, run the following query in the database. [Shipping feature definitions](sql/006_shipping_features.sql)
 
 ```sql
 SELECT split, count(*) AS orders, sum(is_late) AS late
@@ -78,15 +83,9 @@ FROM m1.shipping_model_dataset
 GROUP BY split;
 ```
 
-| التقسيم | تاريخ شراء الطلب | التسليم معروف قبل |
-|---|---|---|
-| التدريب | سنة 2017 | 1 يناير 2018 |
-| التحقق | يناير إلى مارس 2018 | 1 يونيو 2018 |
-| الاختبار | 1 يونيو إلى 26 أغسطس 2018 شاملًا | 30 أكتوبر 2018 |
+## Verify a running installation
 
-## التحقق من التشغيل
-
-من Terminal تاني والـAPI شغال، نفّذ اختبارات عقود الموديلات والأقسام والمحاكاة. اختبار التخطيط بيراجع تاريخ صدور التوقع، وإغلاق الأسبوع، ونطاق الشركة، وتكرار تقديم الساعة.
+With the API running, open a second terminal in the repository root. The checks cover workspace isolation, case activity, dashboard totals, model contracts and replay behavior. The planning check also covers forecast issue dates, week closure, seller scope and repeated requests to advance time.
 
 ```sh
 source .venv/bin/activate
@@ -101,4 +100,4 @@ python scripts/check_weekly_planning.py
 python scripts/check_replay.py
 ```
 
-تقدر تجرب الـendpoints من [دليل الـAPI](http://127.0.0.1:8000/docs). افتح تشغيل عن طريق `POST /runs` مع `seller_id`، وقدّم الساعة عن طريق `POST /runs/{run_id}/advance`. وقت نهاية كل خطوة مستبعد، فالحدث اللي وقته بيساوي الساعة بيظهر مع أول خطوة بعدها.
+To inspect a replay through the API, open a run with `POST /runs` and a `seller_id`, then advance it with `POST /runs/{run_id}/advance`. The interval excludes its endpoint. An event exactly at the new clock time appears in the next step. [Interactive API reference](http://127.0.0.1:8000/docs)

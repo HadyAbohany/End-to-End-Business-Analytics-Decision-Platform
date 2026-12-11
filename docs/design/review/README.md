@@ -1,44 +1,51 @@
-# مراجعة واجهة Olist
+# Olist interface review
 
-مرجع المقارنة هو الموك أب البترولي والليموني في [ملفات التصميم](../). أُخذت لقطات المتصفح من المنصة المحلية ببيانات Olist ومحاكاة مستقلة. في التخطيط ثبّتنا ساعة المحاكاة عند 30 يوليو 2018، واخترنا أسبوع 23–29 يوليو والبائع `6560211a` ورتّبنا البائعين بأكبر انخفاض متوقع. الصور الثلاث تعرض نفس القرار ونفس البيانات.
+The petrol-green and lime mockups were the visual reference for this review. The browser screenshots came from a local Olist replay. For the Weekly Planning comparison, the replay clock was set to July 30, 2018. The selected week was July 23–29, the seller ID began with `6560211a`, and sellers were sorted by the largest forecast decrease. All three images show the same decision and data. [Design references](../)
 
-[الموك أب الأصلي](../petrol-lime/weekly-planning-petrol-lime.png) · [التنفيذ قبل التصحيح](planning-before.png) · [التنفيذ بعد التصحيح](planning-after.png)
+[Original planning mockup](../petrol-lime/weekly-planning-petrol-lime.png) · [Before the review](planning-before.png) · [After the review](planning-after.png)
 
-## الفروق حسب الشاشة
+## Findings by screen
 
-| الشاشة | الملاحظة في التنفيذ الأول | النتيجة بعد المراجعة |
+| Screen | Finding in the reviewed build | Change made during the review |
 |---|---|---|
-| كل الصفحات | القائمة الجانبية الثابتة حجزت 216 بكسل على عرض 1440، بينما المرجع يستخدم شريطًا علويًا. | الشريط العلوي ارتفاعه 66 بكسل على سطح المكتب، والقائمة تتحول إلى زر Menu على الشاشات الأصغر. الهوامش الجانبية قرابة 40 بكسل عند عرض المرجع. |
-| Overview | أيقونة كل قسم وعنوانه على سطرين، والبطاقة الرئيسية أطول من التكوين المرجعي. | الأيقونة بجانب الاسم، وحجم الرسم المصغر مستقل عن رسم الداشبورد. تاريخ كل بطاقة من ساعة قسمها الفعلية. |
-| Executive Dashboard | خريطة الوجهات والجدول يتنافسان على العرض. تعذّر الجلب كان يُبقي التقرير السابق ظاهرًا تحت فلاتر جديدة. | مساحة أكبر لجدول الوجهات، واختيار الولاية بالكيبورد، وحفظ الفترة والولاية ومقياس الرسم في الرابط. تظهر إعادة المحاولة عند فشل التحميل. |
-| Shipping work queue | تفاصيل الطلب كانت تغطي الطابور على الكمبيوتر، فيصعب ربط الحقائق بترتيب الطلب. | التفاصيل بجوار الصف المحدد من عرض 1100 بكسل، وفي لوحة حوار على الموبايل. الملاحظة غير المحفوظة ترجع عند إعادة فتح نفس الطلب خلال زيارة الصفحة. |
-| Review capacity | عرض 20 صفًا في عمود واحد أبعد نتيجة الاختبار عن القائمة. | تقسيم رتب القائمة إلى جدولين متتابعين على الشاشات الواسعة، وتجميعهما رأسيًا على الهاتف. ترتيب الرتب والسعة اليومية ثابتان. |
-| Shipping performance | ساعة المحاكاة بجوار فترة تاريخية مستقلة تترك تاريخ التقرير ملتبسًا. | عنوان خاص بالأداء وفترة حسب تاريخ التسليم. الجدول يعرض جميع الولايات ذات توصيلات في الفترة، مع الاحتفاظ بمؤشرات العدد والمقارنة الأسبوعية. |
-| Customer Service | المستخدم يفتح Insights حتى يعرف أعمار الانتظار وتوزيع التقييمات. | تغطية الموديل، وأعمار الانتظار، وأول تقييم، ثم الطابور على نفس الشاشة. رابط Insights يفتح عرضًا مركزًا للرسوم. |
-| Weekly Planning | عرض رسم التخطيط 637 بكسل، وموقع البائع مدمج مع هويته. المقارنة العددية المهمة مدفونة في صف الجدول. أول زيارة تعرض نقطة توقع منفردة. | عرض الرسم 826 بكسل، واتسع جدول البائعين من 1082 إلى 1310 بكسل. فصلنا الموقع والطريقة وأبرزنا الفرق. في الأسبوع الأول نعرض سبعة أسابيع فعلية سابقة وتوقع الأسبوع الحالي، والفعلي الحالي يظهر بعد الإغلاق. |
-| Model Performance | الأرقام الثلاثة لها وحدات ومجموعات اختبار مختلفة. مفيش موك أب مستقل متفق عليه للشاشة. | احتفظنا بوحدة ومجموعة الاختبار مع كل رقم ومدخل لقسمه. اتراجع ترتيب البطاقات وتكيّفها مع العرض. |
+| Shared navigation | At a viewport width of 1440 px, the fixed sidebar occupied 216 px. The reference used a top bar. | The reviewed desktop layout used a 66 px top bar with approximately 40 px side margins. Smaller screens used a Menu button. |
+| Overview | Department icons and titles occupied separate lines. The main card was taller than the reference. | Icons moved beside department names. The preview chart received its own sizing, and each card showed its department’s replay date. |
+| Executive Dashboard | The destination map and table competed for space. After a failed request, the previous report could appear under new filters. | The table gained more space. State selection supported the keyboard. The URL retained the period, state and chart metric. A failed request offered a retry. |
+| Shipping work queue | The order detail panel covered the desktop queue, making it difficult to relate the facts to an order’s rank. | At widths of 1100 px and above, order details appeared beside the selected row. Mobile used a dialog. Reopening the order during the same page visit restored its draft note. |
+| Review capacity | A single column of 20 rows pushed the historical result away from the list. | Wide screens showed two consecutive rank tables. Phones stacked them vertically. Both layouts preserved rank order and daily capacity. |
+| Shipping performance | The replay clock sat beside a separate historical period, making the report date ambiguous. | The report received a heading and an explicit delivery-date range. The table included every state with deliveries in the period, alongside counts and the weekly comparison. |
+| Customer Service | Staff had to open Insights to see waiting times and the review distribution. | The queue screen showed model coverage, time spent waiting and first reviews above the queue. Insights provided a dedicated chart view. |
+| Weekly Planning | The chart was 637 px wide, seller location was combined with seller identity, and the forecast difference was buried in the table. The first visit showed a single forecast point. | The chart widened to 826 px and the seller table from 1082 to 1310 px. Location and method appeared separately. The first week showed seven preceding weeks of actuals and the current forecast. Closing the week revealed its actual count. |
+| Model Performance | The three metrics used different units and test populations. There was no dedicated reference mockup. | Each metric displayed its unit, test population and department link. The review covered card order and responsive layout. |
 
-## المقارنة بواجهات تحليلات الأعمال
+## Business analytics references
 
-- **Power BI**. في نموذج Sales and Marketing، بطاقات المؤشرات مرتبطة برسوم للاتجاه والمقارنة تساعد القارئ يفهم تغيّر الرقم. طبّقنا ده في تخطيط Olist بإظهار الطلبات السابقة والتوقع والفعلي، ثم الفرق في نفس البطاقة. مثال البائع المختار هو 62 طلبًا مقابل توقع 42.74، بفارق موجب 19.3 بالتقريب. [جولة Microsoft في النموذج](https://learn.microsoft.com/en-us/power-bi/create-reports/sample-sales-and-marketing)
-- **Tableau**. مثال الخريطة كفلتر يوضّح العلاقة بين اختيار جغرافي وباقي المشاهد. في Olist اختيار الولاية يحدّث المؤشرات والاتجاه والفئات والجدول. تظل خريطة البرازيل مرجعًا لحجم كل الولايات مع تمييز الولاية المختارة. [تفاعل لوحات Tableau](https://help.tableau.com/current/pro/desktop/en-us/dashboards_create.htm)
-- **المقاسات**. Tableau يقترح ضبط مساحة اللوحة واستخدام شبكة محاذاة وتجهيز تخطيطات حسب الجهاز. اعتمدنا قياس الموك أب لسطح المكتب، ثم قسنا الهاتف والتابلت بشكل منفصل. الجداول الكثيفة تسمح بالتمرير الداخلي على الهاتف. [ضبط حجم لوحات Tableau](https://help.tableau.com/current/pro/desktop/en-us/dashboards_organize_floatingandtiled.htm)
+- **Power BI.** The Sales and Marketing sample pairs KPI cards with trend and comparison charts. Weekly Planning put the previous count, forecast, actual count and difference in context. The selected seller received 62 orders against a forecast of 42.74, about 19.3 above forecast. [Microsoft sample walkthrough](https://learn.microsoft.com/en-us/power-bi/create-reports/sample-sales-and-marketing)
+- **Tableau.** Using a map as a dashboard filter connects geography to the other views. Selecting a state in Olist updated the KPIs, trend, categories and table. The map continued to show volume across Brazil and highlighted the selected state. [Tableau dashboard interactions](https://help.tableau.com/current/pro/desktop/en-us/dashboards_create.htm)
+- **Sizing.** The desktop review used the mockup dimensions and an alignment grid. Phone and tablet layouts were measured separately. Dense tables allowed horizontal scrolling within the table on phones. [Tableau dashboard sizing](https://help.tableau.com/current/pro/desktop/en-us/dashboards_organize_floatingandtiled.htm)
 
-## اختبارات القبول
+## Acceptance checks from the review
 
-- **الشاشات الست** على Chrome عند عروض 320 و390 و768 و1024 و1440 بكسل. اتقاس تجاوز عرض المستند بعد ظهور البيانات. الرسوم تعيد توزيع علامات المحور حسب مساحة البطاقة.
-- **الداشبورد**. جلب 1438 طلبًا للأسبوع المرجعي، تغيير الولاية والمقياس، الاختيار بالكيبورد، إعادة فتح الرابط، ومحاكاة استجابة 503 ثم إعادة المحاولة.
-- **الشحن وخدمة العملاء**. فتح التفاصيل وإغلاقها، حفظ المتابعة ثم إغلاق الحالة في الشحن، مراجعة توزيع التقييمات، تغيير السعة من 20 إلى 10، والتحقق من 142 و272 تأخيرًا في الاختبار عند سعة 20.
-- **التخطيط**. اختبار PostgreSQL على السجل قبل إصدار أول توقع، وآخر أسبوع مفتوح، والأسبوع المغلق. مجموعات التحقق تشمل 3095 بائعًا، الفلاتر، الترتيب والتصفح. لم تتغير مدخلات التدريب أو الموديلات.
-- **تفاصيل الطلب**. اتفحصت تبويبات السعة والأداء وInsights على عروض 320 و390 و768 و1041 و1100 و1440 بكسل، واتجرّبت استعادة مسودة الطلب بعد غلق التفاصيل وفتحها.
-- **حدود التحقق**. الاختبار البصري والمقاسي على Chrome بأحجام نافذة مختلفة. اختبار Safari وFirefox وقارئ شاشة فعلي يحتاج جولة مستقلة. المقارنة التجارية اعتمدت أمثلة المنتجات الموثقة.
+- **Responsive layout.** Six screens were checked in Chrome at viewport widths of 320, 390, 768, 1024 and 1440 px. Document overflow was measured after data loaded. Chart axes adjusted their tick spacing to the card width.
+- **Executive Dashboard.** The reference week returned 1,438 orders. Checks covered state and metric changes, keyboard selection, reopening a saved URL and retrying after a simulated HTTP 503 response.
+- **Shipping and Customer Service.** Checks covered opening and closing order details, saving a follow-up, closing a shipping case, inspecting review distributions and changing daily review capacity from 20 to 10. At 20 reviews per day, risk ranking identified 142 late orders and oldest-first ranking identified 272 in the historical test.
+- **Weekly Planning.** PostgreSQL checks covered the period before the first forecast, the latest open week and a closed week. The test population included 3,095 sellers. Filtering, sorting and pagination were checked with the existing model inputs.
+- **Order details.** Capacity, Performance and Insights were checked at widths of 320, 390, 768, 1041, 1100 and 1440 px. Closing and reopening an order restored its draft note.
+- **Coverage.** The visual and sizing checks used Chrome. Safari, Firefox and screen reader testing remained open at the end of this review. The product comparisons used the vendors’ documented examples.
 
-## أولويات الجولة القادمة
+## Follow-up priorities identified in the review
 
-1. **البحث داخل اختيار البائع**. القائمة تضم 3095 بائعًا. بحث بالمدينة أو الولاية أو بداية المعرّف هيقلّل وقت الوصول في الشحن والتخطيط وخدمة العملاء.
-2. **فتح سياق تشغيلي من مؤشر تنفيذي**. اختيار ولاية وفترة في الداشبورد ثم فتح طابور مرتبط يحتاج تعريف واضح للفارق بين تاريخ الشراء وساعة المحاكاة، مع إظهار الفلاتر المنقولة.
-3. **عرض محفوظ لكل فريق**. حفظ الأسبوع والبائع والترتيب وحجم الصفحة باسم واضح يفيد الاستخدام المتكرر. الرابط التنفيذي الحالي يحفظ فلاتر الداشبورد.
+1. **Search the seller selector.** With 3,095 sellers, searching by city, state or ID prefix could speed up selection in Shipping, Weekly Planning and Customer Service.
+2. **Open a queue from an executive KPI.** Carry the selected state and period into the queue and show which filters were applied. Distinguish the dashboard’s purchase dates from the department’s replay clock.
+3. **Save a team view.** A named view could retain the week, seller, sort order and page size. The executive dashboard URL already preserved its filters at the time of review.
 
-## مواضع التعديل
+## Implementation references
 
-`app/web/workspace.js:2` شريط التنقل. `app/web/charts.js:41` قياس المحاور. `app/web/planning.js:89` اختيار البائع. `app/planning_board.py:128` سجل الأسبوع وضبط ظهور الفعلي. `app/web/shipping.js:169` تفاصيل الطلب. `app/web/operations.js:59` سياق الأقسام الفرعية.
+| Area | Source |
+|---|---|
+| Navigation | [Workspace navigation](../../../app/web/workspace.js) |
+| Chart axis sizing | [Shared charts](../../../app/web/charts.js) |
+| Seller selection | [Planning interface](../../../app/web/planning.js) |
+| Weekly history and actuals | [Planning board](../../../app/planning_board.py) |
+| Order details | [Shipping interface](../../../app/web/shipping.js) |
+| Department views | [Operations navigation](../../../app/web/operations.js) |

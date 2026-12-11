@@ -1,6 +1,6 @@
 # Notebooks
 
-[مراجعة التدريب والتقييم بالأرقام](../docs/model-training-audit-ar.md) تغطي الإصدارات المنشورة، وأثر تأخر الإجابة، وأداء قاعدة التخطيط للبائعين الآخرين.
+The training audit reports results for the released models, the effect of delayed review responses and the planning fallback for sellers outside the regular cohort. [Training and evaluation audit (in Arabic)](../docs/model-training-audit-ar.md)
 
 **Start here:** [Shipping model lifecycle](delivery_delay_lifecycle.ipynb) covers source inspection through training, evaluation and export of the shipping model. It reads all nine CSV files.
 

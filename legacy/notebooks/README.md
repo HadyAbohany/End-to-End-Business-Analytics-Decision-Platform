@@ -1,6 +1,6 @@
 # Olist Exploratory Data Analysis Notebook
 
-Open **OLIST_EDA_VISUALIZATION.ipynb** in Jupyter, VS Code, or Google Colab. The notebook includes executed tables, charts, English explanations, and source-integrity checks.
+Open **OLIST_EDA_VISUALIZATION.ipynb** in Jupyter, VS Code, or Google Colab. The published notebook contains the analysis code, English explanations and source-integrity checks. The locally executed copy also contains the resulting tables and charts.
 
 ## Scope
 
@@ -57,4 +57,4 @@ The step-by-step version was executed locally: all 54 code cells passed and 26 f
 
 ## Arabic walkthrough
 
-[Arabic cell-by-cell explanation](OLIST_EDA_CELL_BY_CELL_AR.md) explains all 88 cells in the step-by-step notebook, including each cell's purpose, relevant Python operations, saved results, chart interpretation, and limitations. Physical cell numbers are mapped to the 54 saved code execution numbers. The guide does not change the notebook or its outputs.
+The local archive includes an Arabic walkthrough, `OLIST_EDA_CELL_BY_CELL_AR.md`. It explains the purpose, Python operations, results and limitations of all 88 cells, including how to interpret the charts. It maps notebook cell positions to the 54 recorded code executions.
