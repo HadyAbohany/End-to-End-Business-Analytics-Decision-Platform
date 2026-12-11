@@ -1,14 +1,45 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#081615"><title>Account access | Olist</title>
-<link rel="stylesheet" href="/assets/shipping.css"><script src="/assets/company-run.js" defer></script>
-<script src="/assets/account.js" defer></script></head>
-<body class="auth-page"><header class="auth-header"><a href="/" aria-label="Olist home" class="brand"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg>olist</a></header>
-<main><section class="panel auth-card" aria-labelledby="title"><h1 id="title">Sign in</h1>
-<p id="intro">Use your workspace account to continue.</p>
-<form id="auth-form"><label id="email-field">Email address<input name="email" type="email" autocomplete="username" required maxlength="254"></label>
-<label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
-<button type="submit" class="primary" id="submit">Sign in</button></form>
-<p id="feedback" role="status" aria-live="polite"></p><a id="return" hidden href="/sign-in">Back to sign in</a>
-<details id="help"><summary>Need access?</summary><p>Ask your workspace administrator for an invitation. For password recovery, contact the platform administrator.</p></details>
-</section></main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#081615"><title>Sign in · Olist</title>
+  <link rel="stylesheet" href="/assets/shipping.css"><link rel="stylesheet" href="/assets/entry.css">
+</head>
+<body class="access-page">
+  <main class="access-layout">
+    <div class="access-left">
+      <header class="access-brand"><a href="/" class="brand" aria-label="Olist home"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg>olist</a><span>Decision Platform</span></header>
+      <section class="access-form" aria-labelledby="title">
+        <h1 id="title">Workspace sign in</h1>
+        <p id="intro">Enter your workspace email and password.</p>
+        <div id="entry-loading" role="status"><p>Loading the sign-in form…</p><small>If it doesn’t open, check that JavaScript is enabled and reload this page.</small></div>
+        <form id="auth-form" method="post" hidden>
+          <div id="demo-picker" hidden><label for="demo-identity">Demo account</label>
+            <select id="demo-identity"></select></div>
+          <label id="email-field">Email address<input id="email" name="email" type="email" placeholder="you@company.com" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254"></label>
+          <div><label for="password">Password</label>
+            <div class="password-field"><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256">
+              <button id="show-password" type="button" aria-controls="password" aria-label="Show password">Show</button></div>
+          </div>
+          <p id="feedback" role="alert" tabindex="-1"></p>
+          <button type="submit" class="entry-primary" id="submit" disabled>Sign in</button>
+        </form>
+        <a id="return" class="access-link" hidden href="/sign-in">Back to sign in</a>
+        <details id="help"><summary>Need help signing in?</summary><p>Ask your workspace administrator for an invitation. To recover a password, contact your platform administrator.</p></details>
+      </section>
+    </div>
+    <aside class="atlas-panel" aria-label="About the marketplace">
+      <div class="atlas-title"><small>Olist Brazilian E-Commerce</small><h2>Marketplace atlas</h2><p>Explore orders, deliveries and customer experience across Brazil.</p></div>
+      <svg id="access-map" viewBox="-16 -10 345 325" role="img" aria-label="Map of Brazilian states">
+        <!-- state boundaries -->
+        <g text-anchor="middle" dominant-baseline="central" aria-hidden="true">
+          <text x="71" y="71">AM</text><text x="160" y="69">PA</text><text x="135" y="135">MT</text>
+          <text x="234" y="140">BA</text><text x="181" y="158">GO</text><text x="210" y="177">MG</text>
+          <text x="187" y="206">SP</text><text x="168" y="220">PR</text><text x="151" y="262">RS</text>
+        </g>
+      </svg>
+      <div class="atlas-caption"><span>Brazilian state boundaries</span><span>26 states · 1 federal district</span></div>
+    </aside>
+  </main>
+  <script type="module">/* account entry */</script>
+</body></html>

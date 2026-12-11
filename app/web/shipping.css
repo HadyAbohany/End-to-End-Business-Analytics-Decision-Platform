@@ -268,3 +268,14 @@ body[data-screen] { --rail:64px; --drawer:278px; padding-left:var(--rail) }
 .case-history li strong {font-size:14px}
 .case-history li small {font-size:12px;margin-top:4px}
 .case-history li p {white-space:pre-wrap;margin-top:6px}
+
+.workspace-context {display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-bottom:14px;font-size:13px;color:var(--muted)}
+.workspace-context a {color:var(--muted);overflow-wrap:anywhere}
+.workspace-context span {padding-left:10px;border-left:1px solid var(--line)}
+.workspace-picker {max-width:960px}
+.workspace-picker #spaces {display:grid;gap:10px}
+.workspace-picker #spaces article {display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.workspace-picker #spaces article h2 {font-size:20px;overflow-wrap:anywhere}
+.workspace-picker #spaces article p {font-size:13px}
+.workspace-picker #spaces button {min-height:44px}
+.workspace-picker #space-account {overflow-wrap:anywhere}

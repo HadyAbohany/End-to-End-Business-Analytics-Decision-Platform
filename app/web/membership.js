@@ -5,13 +5,6 @@
   function element(tag,text){
     const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node;
   }
-  function nextPage(){
-    const value=new URLSearchParams(location.search).get("next");
-    if(!value)return "/";
-    const url=new URL(value,location.origin);
-    return url.origin===location.origin && ["/","/product-intelligence","/customer-retention","/payments-installments","/seller-scorecards","/market-explorer","/planning","/shipping","/models","/executive","/members","/customer-service"].includes(url.pathname)
-      ? url.pathname+url.search+url.hash : "/";
-  }
   async function run(button,action){
     if(button)button.disabled=true;
     id("feedback").textContent="";
@@ -37,12 +30,28 @@
     return ()=>({role:roleInput.value,department:teamLabel.hidden?null:teamInput.value});
   }
   async function showSpaces(){
-    const data=await api("/access/me");
+    id("retry-spaces").hidden = true;
+    let data;
+    try { data = await api("/access/me"); }
+    catch (error) {
+      id("space-account").textContent = "Could not load your memberships.";
+      id("retry-spaces").hidden = false;
+      throw error;
+    }
+    id("space-account").textContent = "Signed in as " + data.email;
     id("spaces").replaceChildren();
     for(const w of data.workspaces){
       const card=element("article");card.className="panel";
-      card.append(element("h2",w.name),element("p",roles[w.role]+(w.department?" · "+teams[w.department]:"")),
-        action("Open workspace",async()=>{await api("/access/workspaces/"+w.id+"/select","POST");location.replace(nextPage());}));
+      const info = element("div");
+      info.append(element("h2", w.name), element("p", roles[w.role] + (w.department ? " · " + teams[w.department] : "")));
+      const open = action("Open workspace", async () => {
+        await api("/access/workspaces/" + w.id + "/select", "POST");
+        const next = companyRun.savedPage();
+        const openingPicker = new URL(next, location.origin).pathname === "/workspaces";
+        location.replace(companyRun.memberDestination(openingPicker ? "/" : next, w));
+      });
+      open.setAttribute("aria-label", "Open " + w.name);
+      card.append(info, open);
       id("spaces").append(card);
     }
     if(!data.workspaces.length)id("spaces").textContent="You have no active membership. Ask an administrator for an invitation.";
@@ -74,7 +83,11 @@
     }
     if(!data.invitations.length)id("pending").textContent="No pending invitations.";
   }
-  if(id("spaces")){run(null,showSpaces);return;}
+  if(id("spaces")){
+    id("retry-spaces").onclick = () => run(id("retry-spaces"), showSpaces);
+    run(null,showSpaces);
+    return;
+  }
   const value=grantControls(id("invite-grant"));
   const form=id("invite");
   form.onsubmit=event=>{event.preventDefault();run(form.querySelector("button"),async()=>{

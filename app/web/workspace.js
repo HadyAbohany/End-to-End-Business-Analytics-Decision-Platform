@@ -34,6 +34,19 @@ const workspace = (() => {
     const header = document.getElementById("workspace-header");
     const {workspace: workspaceId, workspaceName, role, departmentPage} = document.body.dataset;
     const path = location.pathname;
+    const entryPaths = ["/", "/executive", "/models", ...teams.map(([url]) => url), "/workspaces"];
+    if (workspaceName && entryPaths.includes(path)) {
+      const context = document.createElement("div");
+      context.className = "workspace-context";
+      const space = document.createElement("a");
+      space.href = "/workspaces";
+      space.textContent = workspaceName;
+      const access = document.createElement("span");
+      const roles = {admin:"Workspace admin", viewer:"Viewer", analyst:"Analyst", operator:"Operator", team_lead:"Team lead"};
+      access.textContent = roles[role] || "Member";
+      context.append(space, access);
+      document.querySelector("main").prepend(context);
+    }
     function link([url, title], iconName) {
       const current = path === url ? ' aria-current="page"' : '';
       return iconName

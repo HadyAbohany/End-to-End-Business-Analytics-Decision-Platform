@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#081615">
   <title>Overview | Olist</title>
   <link rel="stylesheet" href="/assets/shipping.css">
+  <link rel="stylesheet" href="/assets/entry.css">
   <script defer src="/assets/workspace.js"></script>
   <script defer src="/assets/company-run.js"></script>
   <script defer src="/assets/charts.js"></script>
@@ -15,13 +16,17 @@
   <a class="skip" href="#main">Skip to content</a>
   <header id="workspace-header"></header>
   <main id="main" tabindex="-1">
-    <div class="heading"><div><h1>Overview</h1></div></div>
-
-    <section class="hero panel"><div><h2>Executive Dashboard</h2><p>Track weekly orders, merchandise value and delivery performance across Brazil.</p><a class="cta primary" href="/executive">Open executive dashboard →</a></div>
-    <div class="preview"><h3>Orders placed</h3><small id="preview-range"></small><div class="chart" id="preview"></div></div></section>
-    <details class="report-library"><summary>Explore analytical reports</summary>
-      <nav aria-label="Analytical reports" id="report-directory"></nav>
-    </details>
+    <div class="home-heading"><h1>Workspace overview</h1><button id="refresh-home" type="button">Refresh overview</button></div>
+    <section class="weekly-summary" aria-labelledby="weekly-heading">
+      <div class="weekly-header"><div><h2 id="weekly-heading">Marketplace performance</h2>
+        <p id="preview-range">Loading the last completed week…</p></div>
+        <a class="summary-link" id="executive-link" href="/executive">Executive dashboard <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="weekly-body"><div class="week-numbers">
+        <div><span>Orders placed</span><strong id="week-orders">—</strong><small id="week-change"></small></div>
+        <dl><div><dt>Item sales</dt><dd id="week-sales">—</dd></div><div><dt>On-time delivery</dt><dd id="week-reliability">—</dd></div></dl>
+      </div><div class="week-chart"><h3>Daily order volume</h3><div class="chart" id="preview"></div></div></div>
+    </section>
     <div class="section-title"><h2>Operations</h2></div><div class="directory"><article class="dept-card"><span class="dept-icon" data-icon="shipping"></span><h3>Shipping</h3>
       <strong class="big-number" id="shipping-value">—</strong><b>Orders to review</b><p>Prioritize open orders by delivery-delay risk.</p><small id="shipping-date">Loading workspace…</small>
       <a class="card-link" href="/shipping">Open shipping queue<span aria-hidden="true">→</span></a></article>
@@ -31,7 +36,9 @@
 <article class="dept-card"><span class="dept-icon" data-icon="customer-service"></span><h3>Customer Service</h3>
       <strong class="big-number" id="customer-service-value">—</strong><b>Cases to review</b><p>Prioritize deliveries at risk of a low review.</p><small id="customer-service-date">Loading workspace…</small>
       <a class="card-link" href="/customer-service">Open follow-up queue<span aria-hidden="true">→</span></a></article></div>
-    <p class="source">Source: Olist historical records and department replay queues · Brazil</p>
+    <details class="report-library"><summary>Explore analytical reports</summary>
+      <nav aria-label="Analytical reports" id="report-directory"></nav>
+    </details><p class="source">Olist historical records · Brazil. Department dates follow their own replay clocks.</p>
   </main>
 
 </body>

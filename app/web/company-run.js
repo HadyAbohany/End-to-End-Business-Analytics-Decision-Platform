@@ -20,6 +20,26 @@ const companyRun = (() => {
   async function marketplace(team) {
     return (await api("/workspace/boards/"+team,"POST")).run_id;
   }
+  const pages = new Set(["/", "/workspaces", "/members", "/executive", "/models", "/shipping",
+    "/planning", "/customer-service", "/market-explorer", "/seller-scorecards",
+    "/payments-installments", "/customer-retention", "/product-intelligence"]);
+  function savedPage() {
+    const saved = new URLSearchParams(location.search).get("next");
+    if (!saved) return "/";
+    try {
+      const url = new URL(saved, location.origin);
+      if (url.origin === location.origin && pages.has(url.pathname)) return url.pathname + url.search + url.hash;
+    } catch { /* An invalid saved link opens the role's default page. */ }
+    return "/";
+  }
+  function memberDestination(next, member) {
+    const section = {shipping:"/shipping", cx:"/customer-service", planning:"/planning"}[member.department];
+    const home = section || {viewer:"/executive", analyst:"/models"}[member.role] || "/";
+    const path = new URL(next, location.origin).pathname;
+    if (path === "/members" && member.role !== "admin") return home;
+    if (section && path !== section && path !== "/workspaces") return home;
+    return next === "/" ? home : next;
+  }
   const canEdit = () => ["admin","operator","team_lead"].includes(document.body.dataset.role);
-  return {api, marketplace, canEdit};
+  return {api, marketplace, canEdit, savedPage, memberDestination};
 })();

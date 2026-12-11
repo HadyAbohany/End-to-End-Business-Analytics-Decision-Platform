@@ -1,9 +1,10 @@
 import html
+import json
 from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.staticfiles import StaticFiles
 
@@ -12,6 +13,7 @@ from .access import Access, DEMO_EMPLOYEES, DEPARTMENT_PAGES, admin_scope, emplo
 
 app = FastAPI(title="Olist decision platform", version="1")
 WEB = Path(__file__).parent / "web"
+ACCOUNT_PAGES = {"/sign-in", "/accept-invitation", "/access-denied"}
 app.include_router(identity.router)
 for module in (replay, shipping, customer_service, planning, planning_board, analytics, dashboard, review_capacity, cases):
     app.include_router(module.router, dependencies=[Depends(workspace_scope)])
@@ -22,8 +24,16 @@ async def browser_protection(request: Request, call_next):
     try:
         verify_write(request)
     except HTTPException as error:
-        return JSONResponse({"detail":error.detail},status_code=error.status_code)
-    response = await call_next(request)
+        if (request.method == "POST" and request.url.path in ACCOUNT_PAGES
+                and request.headers.get("content-type", "").split(";")[0] == "application/x-www-form-urlencoded"
+                and "text/html" in request.headers.get("accept", "")):
+            # An older open page may submit natively. Discard its body and reload the form.
+            target = request.url.path + ("?" + request.url.query if request.url.query else "")
+            response = RedirectResponse(target, 303)
+        else:
+            response = JSONResponse({"detail":error.detail},status_code=error.status_code)
+    else:
+        response = await call_next(request)
     if not request.url.path.startswith("/assets/"):
         response.headers["Cache-Control"] = "no-store"
     response.headers["Referrer-Policy"] = "no-referrer"
@@ -81,10 +91,17 @@ for route in PAGES:
 @app.get("/accept-invitation",include_in_schema=False)
 @app.get("/access-denied",include_in_schema=False)
 def account_page(request: Request):
+    page = (WEB / "account.html").read_text()
     if (request.url.path == "/sign-in" and request.query_params.get("mode") != "account"
             and local_demo_available(request)):
         aliases = sorted(DEMO_EMPLOYEES) if employee_demo_workspace(request) else []
         options = "".join(f'<option value="{email}"></option>' for email in ["admin@olist.example", *aliases])
-        page = (WEB/"account.html").read_text().replace("<body ", '<body data-local-demo="1" ', 1)
-        return HTMLResponse(page.replace("</form>", f'<datalist id="demo-emails">{options}</datalist></form>', 1))
-    return FileResponse(WEB/"account.html")
+        page = page.replace("<body ", '<body data-local-demo="1" ', 1)
+        page = page.replace("</form>", f'<datalist id="demo-emails">{options}</datalist></form>', 1)
+    states = json.loads((WEB / "brazil-states.json").read_text())
+    paths = "".join(f'<path d="{html.escape(state["path"], quote=True)}"/>' for state in states.values())
+    page = page.replace("<!-- state boundaries -->", paths, 1)
+    # Deliver the form and its matching handlers together, including after a cached release.
+    script = (WEB / "company-run.js").read_text() + "\n" + (WEB / "account.js").read_text()
+    page = page.replace("/* account entry */", script, 1)
+    return HTMLResponse(page, headers={"Content-Security-Policy": "form-action 'none'"})

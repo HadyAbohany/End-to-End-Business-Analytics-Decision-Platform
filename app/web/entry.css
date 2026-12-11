@@ -1,0 +1,79 @@
+/* Account entry */
+.access-page { background:#091815 }
+.access-page main.access-layout {
+  max-width:1650px; min-height:100svh; margin:auto; padding:clamp(14px,2vw,32px);
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.97fr); gap:clamp(20px,4vw,64px);
+}
+.access-left { display:flex; flex-direction:column; padding:clamp(8px,1.6vw,28px) clamp(10px,3vw,48px) }
+.access-brand { display:flex; align-items:center; gap:16px }
+.access-brand .brand { padding-right:17px }
+.access-brand>span { font-size:14px; color:#c8d6ce }
+.access-form { width:100%; max-width:410px; margin:auto; padding:56px 0 92px }
+.access-form h1 { font-size:clamp(37px,3.6vw,59px); line-height:1.04; letter-spacing:-.055em; overflow-wrap:anywhere }
+.access-form #intro { font-size:16px; line-height:1.5; margin:14px 0 28px; overflow-wrap:anywhere }
+.access-form form { display:grid; gap:18px }
+.access-form label { display:block; font-size:14px; font-weight:550; color:var(--ink) }
+.access-form input,.access-form select { width:100%; min-height:49px; padding:12px 14px; margin:7px 0 0; font-size:16px; font-weight:400; background:#0f231e; border-color:#39554a }
+.access-form input::placeholder { color:#93aa9d }
+.password-field { position:relative }
+.password-field input { padding-right:65px }
+.password-field button { position:absolute; right:4px; bottom:2px; min-height:44px; color:var(--muted); background:transparent; border:0; font-size:13px }
+.entry-primary { background:var(--accent); color:#13210d; border:0; border-radius:7px; font-weight:650; min-height:46px; text-align:center }
+.entry-primary:hover:enabled { background:#ceff88 }
+.entry-primary:disabled { opacity:.75 }
+.access-form #feedback { margin:0; border-left:2px solid var(--late); padding:5px 10px; color:#ffd0c8; font-size:14px; overflow-wrap:anywhere }
+.access-form #feedback:empty { display:none }
+.access-link { display:inline-flex; align-items:center; min-height:44px; margin-top:12px }
+.access-form details { border-top:1px solid var(--line); margin-top:24px; padding-top:8px }
+.access-form summary { cursor:pointer; padding:12px 0; width:fit-content }
+.atlas-panel { background:radial-gradient(ellipse at 50% 42%,#244e37 0%,#143626 49%,#10291f 85%);
+  color:var(--ink); border:1px solid #34553d; border-radius:16px; overflow:hidden; position:relative; isolation:isolate;
+  display:flex; flex-direction:column; justify-content:space-between; padding:clamp(24px,3.4vw,62px); min-height:570px }
+.atlas-panel::before { content:""; position:absolute; inset:0; z-index:-1; background-image:linear-gradient(#a1c2930a 1px,transparent 1px),linear-gradient(90deg,#a1c2930a 1px,transparent 1px); background-size:40px 40px }
+.atlas-title small { color:#c6dcbc; font-size:13px }
+.atlas-title h2 { font-size:clamp(32px,3.6vw,56px); letter-spacing:-.055em; line-height:1.06; margin-top:8px }
+.atlas-title p { max-width:330px; color:#c6d7c6; margin-top:12px }
+#access-map { width:100%; height:clamp(245px,47vh,520px); display:block; margin:12px 0; filter:drop-shadow(0 12px 20px #071e1144) }
+#access-map path { fill:#47805b; stroke:#173824; stroke-width:.8 }
+#access-map path:nth-of-type(3n) { fill:#568f63 }
+#access-map path:nth-of-type(4n) { fill:#6a9c68 }
+#access-map text { font:5.5px Arial,sans-serif; fill:#e2f4d8 }
+.atlas-caption { border-top:1px solid #47634e; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; padding-top:14px; font-size:12px; color:#ccdccd }
+@media(max-width:775px) {
+  .access-page main.access-layout { display:block; padding:24px clamp(20px,6vw,44px) }
+  .access-left { min-height:calc(100svh - 48px); padding:0 }
+  .access-form { max-width:460px; padding:48px 0 68px }
+  .atlas-panel { display:none }
+}
+
+/* Workspace overview */
+body[data-screen=home] main { max-width:1520px; padding:clamp(24px,3.4vw,50px) clamp(18px,3.6vw,56px) }
+.home-heading,.weekly-header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap }
+.home-heading { margin-bottom:24px }
+.home-heading h1 { font-size:clamp(32px,3.5vw,52px); letter-spacing:-.052em }
+#refresh-home { background:transparent; min-height:44px; font-size:13px }
+.weekly-summary { background:linear-gradient(110deg,#172e23,#10251f 48%,#102421); border:1px solid #395342; border-radius:14px; padding:clamp(16px,2.1vw,32px) }
+.weekly-header { border-bottom:1px solid #30483b; padding-bottom:18px }
+.weekly-header h2 { font-size:clamp(20px,2vw,29px); letter-spacing:-.035em }
+.weekly-header p { font-size:13px; margin-top:5px }
+.summary-link { display:inline-flex; align-items:center; gap:12px; min-height:44px; border-radius:6px; background:var(--accent); color:#15240e; padding:8px 14px; font-size:14px; font-weight:600 }
+.weekly-body { display:grid; grid-template-columns:minmax(210px,.85fr) minmax(0,1.55fr); gap:clamp(18px,4vw,56px); align-items:center; padding-top:18px }
+.week-numbers>div>span,.week-numbers>div>small {display:block;font-size:13px;color:var(--muted)}
+#week-orders { font-size:clamp(42px,4.8vw,68px);letter-spacing:-.055em;font-weight:570;display:block;color:var(--accent);line-height:1.08;margin:3px 0 }
+.week-numbers dl { display:flex;gap:28px;margin:18px 0 0 }
+.week-numbers dt {font-size:12px}
+.week-numbers dd {font-size:clamp(15px,1.5vw,22px);text-align:left;font-weight:550;margin:4px 0 0;overflow-wrap:anywhere}
+.week-chart { border-left:1px solid #30483b;padding-left:clamp(14px,2.3vw,34px);min-width:0 }
+.week-chart h3 {font-size:15px;font-weight:550}
+.week-chart #preview .legend {display:none}
+.week-chart #preview svg {display:block;max-height:170px}
+body[data-screen=home] .section-title {margin:26px 0 12px}
+body[data-screen=home] .dept-card {padding:clamp(15px,1.7vw,25px)}
+body[data-screen=home] .big-number {font-size:34px;margin:14px 0 4px}
+body[data-screen=home] .report-library {margin-top:16px}
+@media(max-width:760px) {
+  .weekly-body {grid-template-columns:minmax(0,1fr)}
+  .week-chart {border-left:0;border-top:1px solid var(--line);padding:16px 0 0}
+  .week-numbers dl {gap:32px}
+  .week-numbers dd {font-size:18px}
+}

@@ -1,11 +1,27 @@
 """Exercise membership, role boundaries and replay isolation via real HTTP sessions."""
 from concurrent.futures import ThreadPoolExecutor
+from urllib.request import Request
 from sqlalchemy import text
 
 from access_test_client import BASE, Client, Fixture, engine
 
 
+def check_entry_recovery():
+    client = Client()
+    url = BASE + "/sign-in?mode=account"
+    # Old tabs can submit the HTML form before its handlers attach.
+    request = Request(url, data=b"", headers={"Content-Type": "application/x-www-form-urlencoded",
+                                              "Accept": "text/html"})
+    with client.opener.open(request, timeout=10) as response:
+        assert response.url == url and response.headers.get_content_type() == "text/html"
+        page = response.read().decode()
+        atlas = page.split('id="access-map"', 1)[1].split("</svg>", 1)[0]
+        assert atlas.count("<path ") == 27
+    assert not list(client.jar)
+
+
 def check():
+    check_entry_recovery()
     fixture=Fixture()
     try:
         owner,email,first=fixture.owner("Alpha")
