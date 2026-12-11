@@ -13,3 +13,6 @@ models/*.joblib
 
 # Local access bootstrap links and credentials
 .local-access/
+
+# Local test screenshots and run output
+/output/

@@ -1,6 +1,6 @@
 # Olist Planning Executive Summary
 
-This document records the original feasibility review. For the implemented shipping and planning workspaces, see the [operating guide](../README.md) and [current project status](../PROJECT_PLAN_AR.md).
+This document records the original feasibility review. For the implemented shipping and planning workspaces, see the [operating guide](../../README.md) and [current project status](../../PROJECT_PLAN_AR.md).
 
 Both supplied Markdown briefs were read as source material; the user's request controls scope. All nine CSVs were fully scanned in memory. At the time of that review, the source files were in `/Users/hadyahmed/Downloads/archive-3/`. No source data was moved or modified. Only Markdown planning documents were created.
 

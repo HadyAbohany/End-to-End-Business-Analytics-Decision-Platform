@@ -1,6 +1,6 @@
 # Platform architecture
 
-The local FastAPI gateway owns replay, company queues, case management and operational analytics in PostgreSQL. Three independently runnable HTTP services serve frozen shipping, customer service and weekly planning models. The gateway prepares features and persists decisions with the replay clock. See the [model API contracts](../docs/model-api.md) and [startup instructions](../README.md). The expansion proposal below records the earlier design.
+The local FastAPI gateway owns replay, company queues, case management and operational analytics in PostgreSQL. Three independently runnable HTTP services serve frozen shipping, customer service and weekly planning models. The gateway prepares features and persists decisions with the replay clock. See the [model API contracts](../model-api.md) and [startup instructions](../../README.md). The expansion proposal below records the earlier design.
 
 ### Shipping department
 

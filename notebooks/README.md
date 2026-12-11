@@ -17,7 +17,7 @@ Earlier shipping experiments:
 
 ## Historical dataset audit
 
-Open **OLIST_EDA_VISUALIZATION.ipynb** in Jupyter, VS Code, or Google Colab. The notebook includes executed tables, charts, English explanations, and source-integrity checks.
+Open **OLIST_EDA_VISUALIZATION.ipynb** in Jupyter, VS Code, or Google Colab. The notebook builds tables and charts and includes English explanations and source-integrity checks. GitHub contains source-only notebooks. Running the cells against the local Olist snapshot reproduces the outputs.
 
 ## Dataset audit scope
 
